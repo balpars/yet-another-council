@@ -114,8 +114,18 @@
       animation: dropTargetPulse 1.25s ease-in-out infinite;
     }
 
+    /* The hint floats over the seat's corner instead of taking space: if it widened the
+       seats, they would reflow mid-drag and the role could land on the wrong seat. */
+    .role-drop-target {
+      position: relative;
+    }
     .role-drop-target .drop-target-hint {
       display: inline-flex !important;
+      position: absolute;
+      top: -9px;
+      right: 6px;
+      z-index: 5;
+      pointer-events: none;
     }
 
     .drop-active {
