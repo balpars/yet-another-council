@@ -1,0 +1,311 @@
+import asyncio
+import os
+import tempfile
+import unittest
+
+# Keep tests away from the user's real ~/.yac database (must run before council imports).
+os.environ["COUNCIL_DATA_DIR"] = tempfile.mkdtemp(prefix="council_test_")
+
+from council.history import (
+    delete_api_provider,
+    delete_template,
+    get_template,
+    list_templates,
+    save_template,
+    upsert_api_provider,
+)
+from council.mcp_server import MCP_TOOLS, _handle_tool_call
+from council.providers import (
+    ask_provider,
+    check_provider_auth,
+    clear_auth_cache,
+    get_all_providers,
+    is_provider_installed,
+    mark_provider_token_invalid,
+    normalize_participants,
+)
+
+
+class TestLLMCouncil(unittest.TestCase):
+    def test_builtin_templates_exist(self):
+        templates = list_templates()
+        ids = {t["id"] for t in templates}
+        self.assertIn("default", ids)
+        self.assertIn("architecture-board", ids)
+        self.assertIn("red-team-audit", ids)
+
+    def test_custom_template_crud(self):
+        saved = save_template(
+            template_id="unit-test-tpl",
+            name="Unit Test Council",
+            description="Test description",
+            algorithm="karpathy",
+            rounds=2,
+            judge_provider="claude",
+            participants=[
+                {"seat_id": "claude_1", "provider_id": "claude", "role_id": "architect"},
+                {"seat_id": "gemini_1", "provider_id": "gemini", "role_id": "devil"},
+            ],
+        )
+        self.assertEqual(saved["id"], "unit-test-tpl")
+        self.assertEqual(saved["algorithm"], "karpathy")
+        fetched = get_template("unit-test-tpl")
+        self.assertIsNotNone(fetched)
+        delete_template("unit-test-tpl")
+        self.assertIsNone(get_template("unit-test-tpl"))
+
+    def test_external_api_provider_crud(self):
+        upsert_api_provider(
+            provider_id="test_deepseek",
+            name="Test DeepSeek",
+            vendor="DeepSeek",
+            base_url="https://api.deepseek.com/v1",
+            api_key="sk-test1234567890",
+            default_model="deepseek-chat",
+            available_models=[{"id": "deepseek-chat", "label": "DeepSeek Chat"}],
+        )
+        all_p = get_all_providers()
+        self.assertIn("test_deepseek", all_p)
+        self.assertTrue(is_provider_installed("test_deepseek"))
+        delete_api_provider("test_deepseek")
+
+    def test_multi_seat_normalization(self):
+        seats = normalize_participants(
+            participants=[
+                {"seat_id": "claude_1", "provider_id": "claude", "role_title": "Architect"},
+                {"seat_id": "claude_2", "provider_id": "claude", "model": "haiku", "role_title": "Critic"},
+            ]
+        )
+        self.assertEqual(len(seats), 2)
+        self.assertIn("#1", seats[0].name)
+        self.assertIn("#2", seats[1].name)
+        self.assertEqual(seats[1].model, "haiku")
+
+    def test_mcp_tools_list_and_call(self):
+        tool_names = {t["name"] for t in MCP_TOOLS}
+        self.assertIn("ask_council", tool_names)
+        self.assertIn("list_council_templates", tool_names)
+        self.assertIn("list_council_providers", tool_names)
+
+        res = asyncio.run(_handle_tool_call("list_council_templates", {}))
+        self.assertFalse(res.get("isError", False))
+        self.assertIn("default", res["content"][0]["text"])
+
+    def test_provider_auth_and_fast_fail_commands(self):
+        for pid in ("claude", "gemini", "glm", "codex", "ollama"):
+            info = check_provider_auth(pid)
+            self.assertIn("binary_installed", info)
+            self.assertIn("logged_in", info)
+            self.assertIn("ready", info)
+            self.assertTrue(len(info.get("login_command", "")) > 0)
+            if not info["ready"]:
+                resp = asyncio.run(ask_provider(pid, "test prompt", timeout_sec=2.0))
+                self.assertFalse(resp.ok)
+                self.assertIn(info["login_command"], resp.error or "")
+
+    def test_runtime_token_invalidation(self):
+        mark_provider_token_invalid("claude", "OAuth token expired")
+        info = check_provider_auth("claude")
+        self.assertFalse(info["logged_in"])
+        self.assertFalse(info["ready"])
+        clear_auth_cache("claude")
+
+
+class TestFakeCliExecution(unittest.TestCase):
+    """Runs ask_provider against a fake CLI (python -c ...) instead of a real provider."""
+
+    def _run_fake(self, script: str, timeout_sec: float = 10.0):
+        import sys
+        from unittest import mock
+
+        import council.providers as prov
+
+        ready = {"binary_installed": True, "logged_in": True}
+        with mock.patch.object(prov, "check_provider_auth", return_value=ready), mock.patch.object(
+            prov, "_build_command", return_value=[sys.executable, "-c", script]
+        ):
+            return asyncio.run(prov.ask_provider("claude", "q", timeout_sec=timeout_sec))
+
+    def tearDown(self):
+        clear_auth_cache("claude")
+
+    def test_answer_mentioning_auth_errors_is_kept(self):
+        answer = "When an API returns 401 Unauthorized or an invalid token, retry after refresh. " * 5
+        resp = self._run_fake(f"print({answer!r})")
+        self.assertTrue(resp.ok, resp.error)
+        self.assertIn("401 Unauthorized", resp.content)
+
+    def test_real_auth_failure_is_detected(self):
+        resp = self._run_fake("import sys; print('Error: not logged in', file=sys.stderr); sys.exit(1)")
+        self.assertFalse(resp.ok)
+        self.assertIn("token is invalid or expired", resp.error)
+
+    def test_cancel_kills_cli_subprocess(self):
+        import sys
+        import time
+        from unittest import mock
+
+        import council.providers as prov
+
+        pid_file = os.path.join(tempfile.mkdtemp(), "pid")
+        script = f"import os,time; open({pid_file!r},'w').write(str(os.getpid())); time.sleep(60)"
+        ready = {"binary_installed": True, "logged_in": True}
+
+        async def scenario():
+            task = asyncio.create_task(prov.ask_provider("claude", "q", timeout_sec=60))
+            for _ in range(100):
+                if os.path.exists(pid_file) and open(pid_file).read():
+                    break
+                await asyncio.sleep(0.05)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+
+        with mock.patch.object(prov, "check_provider_auth", return_value=ready), mock.patch.object(
+            prov, "_build_command", return_value=[sys.executable, "-c", script]
+        ):
+            asyncio.run(scenario())
+
+        pid = int(open(pid_file).read())
+        time.sleep(0.2)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestModelCatalog(unittest.TestCase):
+    def setUp(self):
+        import council.model_catalog as mc
+
+        self.mc = mc
+        mc._cache = {}
+        mc.CACHE_FILE.unlink(missing_ok=True)
+
+    def tearDown(self):
+        self.mc._cache = {}
+        self.mc.CACHE_FILE.unlink(missing_ok=True)
+
+    def test_parse_agy_models(self):
+        from unittest import mock
+
+        out = "Fetching available models...\ngemini-9-pro-high\tGemini 9 Pro (High)\nclaude-x\tClaude X\n"
+        fake = mock.Mock(returncode=0, stdout=out, stderr="")
+        with mock.patch.object(self.mc.subprocess, "run", return_value=fake):
+            models = self.mc._fetch_agy("/bin/agy")
+        self.assertEqual(
+            models,
+            [{"id": "gemini-9-pro-high", "label": "Gemini 9 Pro (High)"}, {"id": "claude-x", "label": "Claude X"}],
+        )
+
+    def test_http_models_filters_non_chat_and_sorts_newest_first(self):
+        import io
+        import json
+        from unittest import mock
+
+        body = {"data": [
+            {"id": "old-chat", "created": 1},
+            {"id": "text-embedding-3", "created": 9},
+            {"id": "new-chat", "created": 5},
+        ]}
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = io.BytesIO(json.dumps(body).encode())
+        with mock.patch.object(self.mc.urllib.request, "urlopen", return_value=resp) as uo:
+            models = self.mc._fetch_http_models("https://api.example/v1/chat/completions", "k", "openai")
+        self.assertEqual([m["id"] for m in models], ["new-chat", "old-chat"])
+        self.assertEqual(uo.call_args[0][0].full_url, "https://api.example/v1/models")
+
+    def test_live_models_replace_static_and_fix_retired_default(self):
+        from unittest import mock
+
+        live = [{"id": "gemini-9-pro-high", "label": "Gemini 9 Pro"}]
+        with mock.patch.object(self.mc, "get_cached_models", side_effect=lambda pid: live if pid == "gemini" else None):
+            spec = get_all_providers()["gemini"]
+        self.assertEqual(spec.available_models, live)
+        self.assertEqual(spec.default_model, "gemini-9-pro-high")
+
+    def test_refresh_runs_at_most_once_a_day(self):
+        from unittest import mock
+
+        live = [{"id": "m1", "label": "m1"}]
+        with mock.patch.object(self.mc, "fetch_models", return_value=live) as fm:
+            self.mc._refresh_one("gemini", force=False)
+            self.mc._refresh_one("gemini", force=False)
+            self.assertEqual(fm.call_count, 1)
+            self.mc._refresh_one("gemini", force=True)
+            self.assertEqual(fm.call_count, 2)
+        self.assertEqual(self.mc.get_cached_models("gemini"), live)
+
+
+class TestZcodeProbe(unittest.TestCase):
+    def setUp(self):
+        clear_auth_cache("glm")
+
+    def tearDown(self):
+        clear_auth_cache("glm")
+
+    def _check(self, run_result, has_file=True):
+        from unittest import mock
+
+        import council.providers as prov
+
+        with mock.patch.object(prov.Path, "is_file", return_value=has_file), mock.patch.object(
+            prov.subprocess, "run", return_value=run_result
+        ) as run:
+            first = prov._check_zcode_logged_in("/bin/zcode")
+            second = prov._check_zcode_logged_in("/bin/zcode")
+        return first, second, run.call_count
+
+    def test_expired_login_detected_and_cached(self):
+        from unittest import mock
+
+        expired = mock.Mock(returncode=1, stdout="", stderr="{ code: 'project_token_login_failed' }")
+        first, second, calls = self._check(expired)
+        self.assertFalse(first)
+        self.assertFalse(second)
+        self.assertEqual(calls, 1)  # second check served from cache
+
+    def test_valid_login_probed_once(self):
+        from unittest import mock
+
+        ok = mock.Mock(returncode=0, stdout="OK", stderr="")
+        first, second, calls = self._check(ok)
+        self.assertTrue(first)
+        self.assertTrue(second)
+        self.assertEqual(calls, 1)
+
+    def test_no_login_file_skips_probe(self):
+        from unittest import mock
+
+        first, _, calls = self._check(mock.Mock(), has_file=False)
+        self.assertFalse(first)
+        self.assertEqual(calls, 0)
+
+
+class TestFriendlyCliErrors(unittest.TestCase):
+    def test_quota_error_is_readable_and_drops_warnings(self):
+        from council.providers import PROVIDERS, _friendly_cli_error
+
+        raw = (
+            "warning: --mode plan has no effect\n"
+            "error: Your AI credits balance is too low to continue.\n"
+            'AGY_ERROR: {"short_error":"RESOURCE_EXHAUSTED (code 429)"}'
+        )
+        msg = _friendly_cli_error(PROVIDERS["gemini"], raw, 1)
+        self.assertIn("usage limit reached", msg)
+        self.assertIn("credits balance is too low", msg)
+        self.assertNotIn("warning", msg.lower())
+        self.assertNotIn("AGY_ERROR", msg)
+
+    def test_gemini_command_uses_plan_mode_without_conflicting_flag(self):
+        from unittest import mock
+
+        import council.providers as prov
+
+        with mock.patch.object(prov, "resolve_binary", return_value="/bin/agy"):
+            cmd = prov._build_command("gemini", "/delete everything")
+        self.assertIn("plan", cmd)
+        self.assertNotIn("--disable-slash-commands", cmd)
+        self.assertFalse(cmd[-1].startswith("/"))  # prompt can't be read as a slash command

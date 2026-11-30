@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAC · Yet Another Council</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    html {
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      background-color: #0a0a0c;
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: -0.011em;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .surface {
+      background: #121215;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .composer-card {
+      background: #131317;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.15s ease;
+    }
+
+    .composer-card:focus-within {
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .md-content h1, .md-content h2, .md-content h3 {
+      font-weight: 600;
+      color: #fafafa;
+      margin-top: 0.9rem;
+      margin-bottom: 0.4rem;
+    }
+    .md-content h1 { font-size: 1.125rem; }
+    .md-content h2 { font-size: 1.025rem; }
+    .md-content h3 { font-size: 0.95rem; }
+    .md-content p { margin-bottom: 0.6rem; line-height: 1.65; color: #d4d4d8; }
+    .md-content ul, .md-content ol { padding-left: 1.2rem; margin-bottom: 0.6rem; color: #d4d4d8; }
+    .md-content ul { list-style-type: disc; }
+    .md-content ol { list-style-type: decimal; }
+    .md-content li { margin-bottom: 0.25rem; }
+    .md-content strong { color: #fafafa; font-weight: 600; }
+    /* Long tokens (URLs, JSON, code) must wrap or scroll inside their card, never overflow it. */
+    .md-content { overflow-wrap: anywhere; }
+    .md-content pre { overflow-x: auto; max-width: 100%; }
+    .md-content table { display: block; overflow-x: auto; max-width: 100%; }
+    .md-content pre {
+      background: #09090b;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 0.75rem;
+      border-radius: 0.5rem;
+      overflow-x: auto;
+      margin-bottom: 0.7rem;
+      font-size: 0.8125rem;
+    }
+    .md-content code {
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.25rem;
+      font-size: 0.84em;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .md-content pre code {
+      background: transparent;
+      padding: 0;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: rgba(255, 255, 255, 0.1); }
+      50% { border-color: rgba(255, 255, 255, 0.35); }
+    }
+    .thinking-card {
+      animation: pulseBorder 1.8s infinite;
+    }
+
+    @keyframes dropTargetPulse {
+      0%, 100% {
+        border-color: rgba(52, 211, 153, 0.8);
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2), 0 0 14px rgba(16, 185, 129, 0.15);
+      }
+      50% {
+        border-color: rgba(110, 231, 183, 1);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.38), 0 0 22px rgba(16, 185, 129, 0.3);
+      }
+    }
+
+    .role-drop-target {
+      border-style: dashed !important;
+      border-color: rgba(52, 211, 153, 0.9) !important;
+      background: rgba(16, 185, 129, 0.09) !important;
+      opacity: 1 !important;
+      transform: translateY(-1px);
+      animation: dropTargetPulse 1.25s ease-in-out infinite;
+    }
+
+    .role-drop-target .drop-target-hint {
+      display: inline-flex !important;
+    }
+
+    .drop-active {
+      border-style: solid !important;
+      border-color: #6ee7b7 !important;
+      background: rgba(16, 185, 129, 0.24) !important;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.5), 0 0 26px rgba(16, 185, 129, 0.4) !important;
+      transform: scale(1.03);
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="px-5 py-5 md:px-10 md:py-6">
+  <div class="max-w-6xl w-full mx-auto flex-1 flex flex-col">
+
+    <!-- ULTRA-MINIMAL TOP BAR -->
+    <header class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">🏛️</span>
+        <h1 class="text-sm font-semibold text-zinc-100 tracking-tight">YAC <span class="text-zinc-500 font-normal">· Yet Another Council</span></h1>
+        <span id="status-banner" class="text-xs text-zinc-500 ml-1"></span>
+      </div>
+
+      <div class="flex items-center gap-2 justify-end">
+        <button type="button" onclick="clearCurrentSession()" id="new-session-btn"
+                class="hidden px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          + New
+        </button>
+
+        <!-- Advanced-only API button (placed to the left so right-anchored buttons never shift) -->
+        <button type="button" onclick="toggleApiModal()" id="api-modal-btn"
+                class="hidden px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          API & Templates
+        </button>
+
+        <button type="button" onclick="openOnboardingModal()" id="tour-open-btn"
+                title="Detected LLMs & Quick Tour"
+                class="px-2 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] transition">
+          ?
+        </button>
+
+        <button type="button" onclick="toggleHistoryModal()" id="history-toggle-btn"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] transition flex items-center gap-1.5">
+          <span>History</span>
+          <span id="history-count-badge" class="text-[11px] text-zinc-500 font-mono">0</span>
+        </button>
+
+        <!-- Simple / Advanced Toggle (Pinned at far-right so its position never changes on click) -->
+        <div id="mode-toggle-group" class="inline-flex rounded-lg bg-white/[0.04] p-0.5 border border-white/[0.07]">
+          <button type="button" id="mode-simple-btn" onclick="setUiMode('simple', true)"
+                  class="px-3 py-1 rounded-md text-xs font-medium transition">
+            Simple
+          </button>
+          <button type="button" id="mode-advanced-btn" onclick="setUiMode('advanced', true)"
+                  class="px-3 py-1 rounded-md text-xs font-medium transition">
+            Advanced
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- API & TEMPLATES DRAWER (Advanced Mode only, hidden until clicked) -->
+    <section id="api-hub-drawer" class="hidden surface rounded-2xl p-5 mt-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="api-tab-btn-providers" onclick="switchApiTab('providers')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium transition">
+            External API Providers
+          </button>
+          <button type="button" id="api-tab-btn-templates" onclick="switchApiTab('templates')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium transition">
+            Council Templates
+          </button>
+          <button type="button" id="api-tab-btn-docs" onclick="switchApiTab('docs')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium transition">
+            REST API (cURL)
+          </button>
+          <button type="button" id="api-tab-btn-mcp" onclick="switchApiTab('mcp')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium transition">
+            MCP Server
+          </button>
+        </div>
+        <button type="button" onclick="toggleApiModal()" id="api-close-btn" class="text-xs text-zinc-400 hover:text-white">
+          Close ✕
+        </button>
+      </div>
+
+      <!-- TAB 1: EXTERNAL API PROVIDERS -->
+      <div id="api-tab-providers" class="space-y-4">
+        <p class="text-xs text-zinc-400">
+          Alongside your CLI subscriptions, add API keys for DeepSeek, OpenRouter, OpenAI, Groq, or any custom OpenAI-compatible endpoint.
+        </p>
+        <div id="external-api-providers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <div class="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3.5 space-y-2.5">
+          <div class="text-xs font-medium text-zinc-300">+ Add Custom OpenAI-Compatible API</div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <input id="custom-api-id" type="text" placeholder="ID (e.g. mistral)"
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+            <input id="custom-api-name" type="text" placeholder="Name (e.g. Mistral API)"
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white focus:outline-none" />
+            <input id="custom-api-url" type="text" placeholder="https://api.example.com/v1"
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+            <input id="custom-api-model" type="text" placeholder="Default Model"
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+            <div class="flex gap-1.5">
+              <input id="custom-api-key" type="password" placeholder="API Key (sk-...)"
+                     class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+              <button type="button" id="custom-api-save-btn" onclick="saveCustomApiProvider()"
+                      class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 text-xs font-medium shrink-0">
+                Add
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: COUNCIL TEMPLATES -->
+      <div id="api-tab-templates" class="hidden space-y-4">
+        <div class="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3.5 space-y-2.5">
+          <div class="text-xs font-medium text-zinc-200">
+            Save Current Council Configuration as Template
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="new-tpl-id" type="text" placeholder="Template ID (e.g. backend-audit)"
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+            <input id="new-tpl-name" type="text" placeholder="Template Name"
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white focus:outline-none" />
+            <input id="new-tpl-desc" type="text" placeholder="Short description..."
+                   class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-xs text-white focus:outline-none" />
+            <button type="button" id="save-tpl-submit-btn" onclick="saveCurrentSetupAsTemplate()"
+                    class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 text-xs font-semibold">
+              Save Template
+            </button>
+          </div>
+        </div>
+        <div id="templates-list-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- TAB 3: REST API DOCS -->
+      <div id="api-tab-docs" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-zinc-400">
+            YAC exposes a local REST API. Query the council by passing a template ('default' or custom) or parameterized seats directly.
+          </p>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-zinc-400">Template:</span>
+            <select id="api-docs-tpl-select" onchange="renderApiDocsSnippets()"
+                    class="px-2.5 py-1 rounded-lg bg-black/60 border border-white/10 text-xs text-zinc-200 font-mono focus:outline-none">
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div class="rounded-xl bg-black/50 border border-white/[0.08] p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-200">1. Query with Template (POST /api/v1/ask)</span>
+              <button type="button" onclick="copyTextById('curl-template-code')"
+                      class="text-[11px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-zinc-300">Copy</button>
+            </div>
+            <pre id="curl-template-code" class="text-[11px] font-mono text-zinc-300 overflow-x-auto leading-relaxed"></pre>
+          </div>
+
+          <div class="rounded-xl bg-black/50 border border-white/[0.08] p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-200">2. Parameterized Query (POST /api/v1/ask)</span>
+              <button type="button" onclick="copyTextById('curl-param-code')"
+                      class="text-[11px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-zinc-300">Copy</button>
+            </div>
+            <pre id="curl-param-code" class="text-[11px] font-mono text-zinc-300 overflow-x-auto leading-relaxed"></pre>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-black/50 border border-white/[0.08] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-200">3. OpenAI SDK Compatible Endpoint (POST /v1/chat/completions)</span>
+            <button type="button" onclick="copyTextById('curl-openai-code')"
+                    class="text-[11px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-zinc-300">Copy</button>
+          </div>
+          <pre id="curl-openai-code" class="text-[11px] font-mono text-zinc-300 overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <!-- TAB 4: MCP SERVER -->
+      <div id="api-tab-mcp" class="hidden space-y-4">
+        <p class="text-xs text-zinc-400">
+          Call the <code>ask_council</code> tool directly from Claude Code, Cursor, Windsurf, or Antigravity to consult the parallel council on tough architectural decisions.
+        </p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div class="rounded-xl bg-black/50 border border-white/[0.08] p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-200">1. Claude Code CLI</span>
+              <button type="button" onclick="copyTextById('mcp-claude-cmd')"
+                      class="text-[11px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-zinc-300">Copy</button>
+            </div>
+            <pre id="mcp-claude-cmd" class="text-[11px] font-mono text-zinc-300 overflow-x-auto leading-relaxed">claude mcp add yac -- yac-mcp</pre>
+          </div>
+
+          <div class="rounded-xl bg-black/50 border border-white/[0.08] p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-200">2. Cursor / Windsurf (mcp.json)</span>
+              <button type="button" onclick="copyTextById('mcp-json-code')"
+                      class="text-[11px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-zinc-300">Copy</button>
+            </div>
+            <pre id="mcp-json-code" class="text-[11px] font-mono text-zinc-300 overflow-x-auto leading-relaxed">{
+  "mcpServers": {
+    "yac": {
+      "command": "uv",
+      "args": ["run", "council-mcp"]
+    }
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persistent History Drawer (Hidden until clicked) -->
+    <section id="history-drawer" class="hidden surface rounded-2xl p-4 mt-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+        <h2 class="text-xs font-medium text-zinc-300">Saved Sessions</h2>
+        <button type="button" id="history-close-btn" onclick="toggleHistoryModal()" class="text-xs text-zinc-400 hover:text-white">Close ✕</button>
+      </div>
+      <div id="history-list" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+    </section>
+
+    <!-- STABLE MAIN WORKSPACE (Fixed top offset so toggling Simple/Advanced never shifts layout vertically) -->
+    <main class="pt-14 md:pt-20 pb-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT: CLEAN LIGHTWEIGHT ROLES LIST -->
+        <aside id="roles-aside" class="lg:col-span-3 space-y-2">
+          <div class="flex items-center justify-between px-2">
+            <h2 id="roles-palette-title" class="text-xs font-medium text-zinc-400">
+              Roles (Drag)
+            </h2>
+            <button type="button" id="reset-all-roles-btn" onclick="resetAllSeatsAndRoles()"
+                    class="text-[11px] text-zinc-600 hover:text-zinc-300 transition">
+              Reset
+            </button>
+          </div>
+
+          <div id="roles-list" class="space-y-1"></div>
+
+          <!-- Role Prompt Editor Box (Advanced Mode only when ✎ clicked) -->
+          <div id="role-editor-box" class="hidden rounded-xl surface p-3 space-y-2 mt-2"></div>
+        </aside>
+
+        <!-- RIGHT: PROMPT COMPOSER + 5 ALGORITHMS WITH DESCRIPTIONS -->
+        <div class="lg:col-span-9 space-y-4">
+
+          <!-- 1. PROMPT COMPOSER -->
+          <section id="composer-section" class="composer-card rounded-2xl p-5 space-y-4">
+            <textarea
+              id="question-input"
+              rows="3"
+              placeholder="Enter an architectural trade-off, complex problem, or question for the council..."
+              class="w-full bg-transparent border-0 p-0 text-[15px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-0 resize-none leading-relaxed"
+            ></textarea>
+
+            <!-- Bottom Bar of Composer: Members on Left, Submit on Right -->
+            <div class="pt-3 border-t border-white/[0.06] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                  <div id="providers-checkboxes" class="flex flex-wrap items-center gap-2"></div>
+
+                  <!-- Advanced Mode: Add Seat -->
+                  <div id="add-seat-controls" class="hidden inline-flex items-center gap-1.5">
+                    <select id="add-seat-provider-select"
+                            class="px-2 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-300 focus:outline-none">
+                    </select>
+                    <button type="button" id="add-seat-btn" onclick="addSeatFromDropdown()"
+                            class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200 text-xs font-medium transition">
+                      + Seat
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  id="run-btn"
+                  onclick="startCouncil()"
+                  class="px-5 py-2 rounded-xl bg-zinc-100 hover:bg-white active:bg-zinc-200 text-zinc-950 font-semibold text-xs md:text-sm transition flex items-center justify-center gap-2 shrink-0"
+                >
+                  <span id="run-btn-label">Convene Council</span>
+                  <span>→</span>
+                </button>
+              </div>
+
+              <!-- Immediate Login / Setup Command Banner (Shown when a tool needs login or is clicked) -->
+              <div id="cli-auth-alert-bar" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-200"></div>
+
+              <!-- Advanced Only: Seat Model/Effort Drawer -->
+              <div id="provider-config-drawer" class="hidden rounded-xl bg-black/50 border border-white/10 p-3.5 space-y-3"></div>
+
+              <!-- Advanced Only: Compact Settings Row (Template, Judge, Rounds) -->
+              <div id="advanced-options-row" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2.5 border-t border-white/[0.05]">
+                <div id="template-select-wrapper">
+                  <label class="block text-[11px] text-zinc-500 mb-1">Template</label>
+                  <div class="flex gap-1.5">
+                    <select id="template-select" onchange="applySelectedTemplate(this.value)"
+                            class="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-zinc-200 focus:outline-none">
+                    </select>
+                    <button type="button" id="save-template-quick-btn" onclick="openSaveTemplateModal()"
+                            title="Save Template"
+                            class="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 text-xs shrink-0">
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-zinc-500 mb-1">Supreme Judge</label>
+                  <select id="judge-select" onchange="savePreferences()"
+                          class="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-zinc-200 focus:outline-none">
+                  </select>
+                </div>
+                <div id="rounds-wrapper">
+                  <label class="block text-[11px] text-zinc-500 mb-1">Rounds</label>
+                  <select id="rounds-select" onchange="savePreferences()"
+                          class="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-zinc-200 focus:outline-none">
+                    <option value="2">2 Rounds (Default)</option>
+                    <option value="3">3 Rounds</option>
+                    <option value="1">1 Round (Fast)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. 5 ALGORITHMS WITH DESCRIPTIONS -->
+          <section id="algo-section">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5" id="algo-grid">
+              <button type="button" data-algo="debate" class="algo-btn text-left p-3.5 rounded-xl border transition flex flex-col justify-between gap-1.5">
+                <div class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                  <span>🗣️</span> <span>Debate</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  Independent answers → Cross-critique → Judge synthesis
+                </p>
+              </button>
+
+              <button type="button" data-algo="karpathy" class="algo-btn text-left p-3.5 rounded-xl border transition flex flex-col justify-between gap-1.5">
+                <div class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                  <span>🏛️</span> <span>Karpathy Council</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  First opinions → Anonymous peer review → Chairman synthesis
+                </p>
+              </button>
+
+              <button type="button" data-algo="moa" class="algo-btn text-left p-3.5 rounded-xl border transition flex flex-col justify-between gap-1.5">
+                <div class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                  <span>🧬</span> <span>Mixture of Agents</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  Parallel Proposers → Master Aggregator synthesis
+                </p>
+              </button>
+
+              <button type="button" data-algo="blind_vote" class="algo-btn text-left p-3.5 rounded-xl border transition flex flex-col justify-between gap-1.5">
+                <div class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                  <span>🗳️</span> <span>Blind Vote</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  Anonymized Candidates A/B/C → 1–10 JSON peer leaderboard
+                </p>
+              </button>
+
+              <button type="button" data-algo="red_team" class="algo-btn text-left p-3.5 rounded-xl border transition flex flex-col justify-between gap-1.5">
+                <div class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                  <span>😈</span> <span>Red-Team</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  Thesis proposal → Devil's Advocate stress test → Synthesis
+                </p>
+              </button>
+            </div>
+          </section>
+
+          <!-- 3. STREAMING RESULTS & VERDICT (Empty when idle) -->
+          <div id="stages-container" class="space-y-4"></div>
+          <div id="verdict-container" class="hidden"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ONBOARDING MODAL: DETECTED LLMs & QUICK ADD -->
+  <div id="onboarding-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#131317] border border-white/15 shadow-2xl p-6 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🏛️</span>
+            <h2 class="text-base font-semibold text-zinc-100">Welcome to YAC</h2>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Run parallel multi-agent debates, blind peer reviews, and red-team stress tests on the AI CLIs you already have. No API keys needed; API providers are optional.
+          </p>
+        </div>
+        <button type="button" onclick="closeOnboardingModal()" class="text-xs text-zinc-500 hover:text-zinc-200">✕</button>
+      </div>
+
+      <!-- Detected LLMs List -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-zinc-300">Detected LLMs on Your Machine</span>
+          <span id="onboarding-detected-count" class="text-[11px] font-mono text-emerald-400"></span>
+        </div>
+        <div id="onboarding-detected-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Optional: Add External API LLM -->
+      <div class="rounded-xl bg-white/[0.025] border border-white/[0.07] p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-zinc-300">+ Add Another LLM Provider (Optional)</span>
+          <span class="text-[11px] text-zinc-500">DeepSeek, OpenRouter, OpenAI, Groq, or Custom</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <select id="onb-provider-select" onchange="onOnboardingProviderTypeChange()"
+                  class="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-zinc-200 focus:outline-none">
+            <option value="deepseek">DeepSeek API</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="openai_api">OpenAI API</option>
+            <option value="groq">Groq API</option>
+            <option value="custom">Custom OpenAI API</option>
+          </select>
+          <input id="onb-model-input" type="text" placeholder="Model (e.g. deepseek-chat)" value="deepseek-chat"
+                 class="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+          <input id="onb-key-input" type="password" placeholder="API Key (sk-...)"
+                 class="sm:col-span-4 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+          <button type="button" id="onb-add-btn" onclick="addLlmFromOnboarding()"
+                  class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-zinc-100 text-xs font-medium transition">
+            + Add
+          </button>
+        </div>
+        <!-- Extra row shown only when "Custom OpenAI API" is selected -->
+        <div id="onb-custom-row" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <input id="onb-custom-name" type="text" placeholder="Provider Name (e.g. Together AI)"
+                 class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white focus:outline-none" />
+          <input id="onb-custom-url" type="text" placeholder="Base URL (https://api.example.com/v1)"
+                 class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Footer CTA -->
+      <div class="flex items-center justify-between pt-2 border-t border-white/[0.07]">
+        <button type="button" id="onboarding-skip-btn" onclick="closeOnboardingModal()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+          Skip to App
+        </button>
+        <button type="button" id="onboarding-start-tour-btn" onclick="startSpotlightTour()"
+                class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition flex items-center gap-1.5">
+          <span>Interactive Tour (4 Steps)</span>
+          <span>→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE SPOTLIGHT FOCUS TOUR OVERLAY -->
+  <div id="tour-spotlight-layer" class="hidden fixed inset-0 z-50 pointer-events-none">
+    <!-- Highlight Cutout Box -->
+    <div id="tour-focus-ring"
+         style="box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72); transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
+         class="fixed rounded-2xl border-2 border-zinc-200/80 pointer-events-none"></div>
+
+    <!-- Floating Explanation Card -->
+    <div id="tour-popover-card"
+         style="transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
+         class="fixed w-80 rounded-2xl bg-[#16161b] border border-white/20 shadow-2xl p-4 space-y-3 pointer-events-auto">
+      <div class="flex items-center justify-between">
+        <span id="tour-step-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/10 text-zinc-300">Step 1 of 4</span>
+        <button type="button" onclick="endSpotlightTour()" class="text-xs text-zinc-500 hover:text-zinc-200">Skip ✕</button>
+      </div>
+      <div class="space-y-1">
+        <h3 id="tour-step-title" class="text-xs font-semibold text-zinc-100"></h3>
+        <p id="tour-step-desc" class="text-xs text-zinc-400 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-white/[0.07]">
+        <button type="button" id="tour-prev-btn" onclick="prevTourStep()"
+                class="px-2.5 py-1 rounded-lg text-xs text-zinc-400 hover:text-zinc-200">
+          ← Back
+        </button>
+        <button type="button" id="tour-next-btn" onclick="nextTourStep()"
+                class="px-3.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold">
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTANT FLOATING HOVER TOOLTIP FOR ROLES & ALGORITHMS -->
+  <div id="hover-tooltip-card"
+       class="hidden fixed z-40 w-80 rounded-xl bg-[#15151a] border border-white/15 shadow-2xl p-3.5 space-y-1.5 pointer-events-none">
+    <div class="flex items-center justify-between gap-2">
+      <div id="hover-tooltip-title" class="text-xs font-semibold text-zinc-100"></div>
+      <span id="hover-tooltip-tag" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-400"></span>
+    </div>
+    <p id="hover-tooltip-body" class="text-xs text-zinc-300 leading-relaxed"></p>
+    <p id="hover-tooltip-sub" class="text-[11px] text-zinc-400 leading-relaxed pt-1 border-t border-white/[0.06]"></p>
+  </div>
+
+  <script>
+    // Escape any value before interpolating it into an innerHTML template.
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    // Model output is untrusted: render Markdown, then strip scripts/handlers with DOMPurify.
+    function renderMarkdown(md) {
+      return DOMPurify.sanitize(marked.parse(md || ""));
+    }
+    // IDs end up inside inline onclick="fn('...')" handlers, so restrict them to safe characters.
+    function safeId(value) {
+      return String(value ?? "").replace(/[^A-Za-z0-9_-]/g, "_");
+    }
+    let selectedAlgo = localStorage.getItem("council_algo") || "debate";
+    let uiMode = localStorage.getItem("council_ui_mode") || "simple";
+    let selectedJudge = localStorage.getItem("council_judge") || "claude";
+    let selectedRounds = parseInt(localStorage.getItem("council_rounds") || "2", 10);
+    let selectedTemplateId = localStorage.getItem("council_template_id") || "default";
+    let activeApiTab = "providers";
+
+    let lastResultData = null;
+    let providersCatalog = {};
+    let templatesCatalog = [];
+    let externalApisCatalog = [];
+    let activeOpenSeatId = null;
+    let editingRoleId = null;
+    let draggedRoleId = null;
+    let focusedAuthAlertPid = null;
+
+    let councilSeats = [];
+
+    const DEFAULT_ROLES = [
+      {
+        id: "general",
+        icon: "🌐",
+        name: "General",
+        desc: "Balanced, objective, and comprehensive general expert view",
+        prompt: "General expert: Analyze the question objectively, comprehensively, and with balanced depth.",
+      },
+      {
+        id: "architect",
+        icon: "🏗️",
+        name: "System Architect",
+        desc: "Scalability, distributed systems, and long-term architecture",
+        prompt: "Principal System Architect: Evaluate the solution for scalability, high availability, data consistency, and long-term maintainability.",
+      },
+      {
+        id: "devil",
+        icon: "😈",
+        name: "Devil's Advocate",
+        desc: "Uncovers hidden assumptions, bottlenecks, and edge cases",
+        prompt: "Devil's Advocate (Critic): Do not blindly agree! Uncover hidden assumptions, logical flaws, bottlenecks, and worst-case failure modes.",
+      },
+      {
+        id: "security",
+        icon: "🛡️",
+        name: "Security & Risk",
+        desc: "Cybersecurity vulnerabilities, data integrity, and risk analysis",
+        prompt: "Security & Risk Auditor: Analyze security vulnerabilities, attack surfaces, authorization flaws, and operational risks in the proposed solutions.",
+      },
+      {
+        id: "pragmatist",
+        icon: "⚡",
+        name: "Pragmatic Engineer",
+        desc: "Anti-overengineering, lean, and fast-to-ship implementation",
+        prompt: "Pragmatic Engineer: Avoid over-engineering. Advocate for the simplest, lowest-complexity, production-ready solution that ships fast.",
+      },
+      {
+        id: "product",
+        icon: "💰",
+        name: "Product & Cost",
+        desc: "Cost efficiency, ROI, user impact, and time-to-market",
+        prompt: "Product & Cost Strategist: Evaluate solutions by infrastructure cost, engineering ROI, user experience impact, and time-to-market.",
+      },
+      {
+        id: "first_principles",
+        icon: "🔬",
+        name: "First-Principles",
+        desc: "Deconstructs problems down to fundamental truths & math",
+        prompt: "First-Principles Analyst: Set aside conventional wisdom; deconstruct the problem down to its fundamental mathematical and logical constraints.",
+      },
+    ];
+
+    let rolesCatalog = [];
+
+    function loadRolesCatalog() {
+      let savedRoles = null;
+      try {
+        savedRoles = JSON.parse(localStorage.getItem("council_roles_catalog_en") || "null");
+      } catch (_) {}
+      if (Array.isArray(savedRoles) && savedRoles.length > 0) {
+        rolesCatalog = savedRoles;
+      } else {
+        rolesCatalog = JSON.parse(JSON.stringify(DEFAULT_ROLES));
+      }
+    }
+
+    loadRolesCatalog();
+
+    function getRoleById(roleId) {
+      if (roleId === "pragmatic") roleId = "pragmatist";
+      return rolesCatalog.find((r) => r.id === roleId) || rolesCatalog[0];
+    }
+
+    function getRoleShortName(role) {
+      if (!role) return "General";
+      return role.name || role.name_en || "General";
+    }
+
+    function getRolePrompt(role) {
+      if (!role) return "";
+      return role.prompt || role.prompt_en || "";
+    }
+
+    function normalizeSeatRoles(seat) {
+      if (Array.isArray(seat.roleIds) && seat.roleIds.length > 0) {
+        return seat.roleIds;
+      }
+      if (seat.roleId) {
+        seat.roleIds = [seat.roleId];
+        return seat.roleIds;
+      }
+      seat.roleIds = ["general"];
+      return seat.roleIds;
+    }
+
+    function getEffectiveSeatRoleIds(seat) {
+      const rids = normalizeSeatRoles(seat);
+      return uiMode === "simple" ? [rids[0]] : rids;
+    }
+
+    function buildCombinedPromptForRoleIds(roleIds) {
+      const validRoles = (roleIds || ["general"]).map((id) => getRoleById(id)).filter(Boolean);
+      if (validRoles.length === 0) return getRolePrompt(getRoleById("general"));
+      if (validRoles.length === 1) return getRolePrompt(validRoles[0]);
+      return validRoles
+        .map((r, i) => `[Role ${i + 1} - ${getRoleShortName(r)}]: ${getRolePrompt(r)}`)
+        .join("\n");
+    }
+
+    function getSeatById(seatId) {
+      return councilSeats.find((s) => s.seatId === seatId);
+    }
+
+    function computeSeatDisplayName(seat) {
+      const p = providersCatalog[seat.providerId];
+      if (!p) return seat.providerId;
+      const sameProviderSeats = councilSeats.filter((s) => s.providerId === seat.providerId);
+      const idx = sameProviderSeats.findIndex((s) => s.seatId === seat.seatId) + 1;
+      const numSuffix = sameProviderSeats.length > 1 ? ` #${idx}` : "";
+      const effRoleIds = getEffectiveSeatRoleIds(seat);
+      const nonGeneral = effRoleIds.filter((rid) => rid !== "general");
+      const roleSuffix =
+        nonGeneral.length > 0
+          ? ` [${nonGeneral.map((rid) => getRoleShortName(getRoleById(rid))).join(" + ")}]`
+          : "";
+      return `${p.name}${numSuffix}${roleSuffix}`;
+    }
+
+    const DOT_COLORS = {
+      claude: "bg-orange-400",
+      gemini: "bg-blue-400",
+      glm: "bg-emerald-400",
+      codex: "bg-purple-400",
+      ollama: "bg-amber-400",
+      deepseek: "bg-cyan-400",
+      openrouter: "bg-pink-400",
+      openai_api: "bg-teal-400",
+      groq: "bg-orange-500",
+    };
+
+    const BADGE_STYLES = {
+      claude: "border-orange-500/25 bg-orange-500/10 text-orange-300",
+      gemini: "border-blue-500/25 bg-blue-500/10 text-blue-300",
+      glm: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+      codex: "border-purple-500/25 bg-purple-500/10 text-purple-300",
+      ollama: "border-amber-500/25 bg-amber-500/10 text-amber-300",
+      deepseek: "border-cyan-500/25 bg-cyan-500/10 text-cyan-300",
+      openrouter: "border-pink-500/25 bg-pink-500/10 text-pink-300",
+      openai_api: "border-teal-500/25 bg-teal-500/10 text-teal-300",
+      groq: "border-orange-500/25 bg-orange-500/10 text-orange-300",
+    };
+
+    function savePreferences() {
+      localStorage.setItem("council_ui_mode", uiMode);
+      localStorage.setItem("council_algo", selectedAlgo);
+      localStorage.setItem("council_template_id", selectedTemplateId);
+      const judgeEl = document.getElementById("judge-select");
+      if (judgeEl && judgeEl.value) {
+        selectedJudge = judgeEl.value;
+        localStorage.setItem("council_judge", selectedJudge);
+      }
+      const roundsEl = document.getElementById("rounds-select");
+      if (roundsEl && roundsEl.value) {
+        selectedRounds = parseInt(roundsEl.value, 10);
+        localStorage.setItem("council_rounds", String(selectedRounds));
+      }
+      localStorage.setItem("council_seats_v2", JSON.stringify(councilSeats));
+      localStorage.setItem("council_roles_catalog_en", JSON.stringify(rolesCatalog));
+      if (!document.getElementById("api-hub-drawer").classList.contains("hidden") && activeApiTab === "docs") {
+        renderApiDocsSnippets();
+      }
+    }
+
+    function buildDefaultSeats() {
+      const genRole = getRoleById("general");
+      return Object.values(providersCatalog).map((p) => ({
+        seatId: p.id,
+        providerId: p.id,
+        enabled: p.installed,
+        model: p.default_model,
+        effort: p.default_effort,
+        roleIds: ["general"],
+        persona: getRolePrompt(genRole),
+      }));
+    }
+
+    function syncNewProvidersIntoSeats() {
+      const existingPids = new Set(councilSeats.map((s) => s.providerId));
+      const genRole = getRoleById("general");
+      Object.values(providersCatalog).forEach((p) => {
+        if (!existingPids.has(p.id)) {
+          councilSeats.push({
+            seatId: p.id,
+            providerId: p.id,
+            enabled: p.installed,
+            model: p.default_model,
+            effort: p.default_effort,
+            roleIds: ["general"],
+            persona: getRolePrompt(genRole),
+          });
+        }
+      });
+    }
+
+    function toggleApiModal(initialTab) {
+      const dr = document.getElementById("api-hub-drawer");
+      if (initialTab) {
+        dr.classList.remove("hidden");
+        switchApiTab(initialTab);
+        return;
+      }
+      dr.classList.toggle("hidden");
+      if (!dr.classList.contains("hidden")) {
+        switchApiTab(activeApiTab);
+      }
+    }
+
+    function openSaveTemplateModal() {
+      toggleApiModal("templates");
+      const idInput = document.getElementById("new-tpl-id");
+      if (idInput) idInput.focus();
+    }
+
+    function switchApiTab(tabName) {
+      activeApiTab = tabName;
+      ["providers", "templates", "docs", "mcp"].forEach((t) => {
+        const panel = document.getElementById(`api-tab-${t}`);
+        const btn = document.getElementById(`api-tab-btn-${t}`);
+        if (!panel || !btn) return;
+        if (t === tabName) {
+          panel.classList.remove("hidden");
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-950 transition";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] text-zinc-400 hover:text-white transition";
+        }
+      });
+      if (tabName === "providers") renderExternalApiProvidersTab();
+      if (tabName === "templates") renderTemplatesTab();
+      if (tabName === "docs") renderApiDocsSnippets();
+    }
+
+    async function loadTemplatesAndApis() {
+      try {
+        const [tplRes, apiRes] = await Promise.all([
+          fetch("/api/templates"),
+          fetch("/api/api-providers"),
+        ]);
+        templatesCatalog = await tplRes.json();
+        externalApisCatalog = await apiRes.json();
+        renderTemplateSelector();
+        if (!document.getElementById("api-hub-drawer").classList.contains("hidden")) {
+          switchApiTab(activeApiTab);
+        }
+      } catch (e) {
+        console.error("Failed to load templates/apis:", e);
+      }
+    }
+
+    function renderTemplateSelector() {
+      const sel = document.getElementById("template-select");
+      const docSel = document.getElementById("api-docs-tpl-select");
+      if (!sel) return;
+      const optionsHtml = templatesCatalog
+        .map((tpl) => `<option value="${tpl.id}" ${tpl.id === selectedTemplateId ? "selected" : ""}>${esc(tpl.name)}</option>`)
+        .join("");
+      sel.innerHTML = optionsHtml;
+      if (docSel) docSel.innerHTML = optionsHtml;
+    }
+
+    function applySelectedTemplate(tplId) {
+      selectedTemplateId = tplId;
+      const tpl = templatesCatalog.find((t) => t.id === tplId);
+      if (!tpl) return;
+
+      selectedAlgo = tpl.algorithm || "debate";
+      selectedRounds = tpl.rounds || 2;
+      selectedJudge = tpl.judge_provider || "claude";
+
+      if (tpl.id === "default" && (!tpl.participants || tpl.participants.length === 0)) {
+        councilSeats = buildDefaultSeats();
+      } else if (Array.isArray(tpl.participants) && tpl.participants.length > 0) {
+        const newSeats = [];
+        tpl.participants.forEach((p, idx) => {
+          const pid = p.provider_id || p.provider;
+          const pSpec = providersCatalog[pid];
+          if (!pSpec) return;
+          const rid = p.role_id || "general";
+          const rids = Array.isArray(p.role_ids) ? p.role_ids : [rid];
+          newSeats.push({
+            seatId: safeId(p.seat_id || `${pid}_${idx + 1}`),
+            providerId: pid,
+            enabled: true,
+            model: p.model || pSpec.default_model,
+            effort: p.effort || pSpec.default_effort,
+            roleIds: rids,
+            persona: p.persona || buildCombinedPromptForRoleIds(rids),
+          });
+        });
+        Object.values(providersCatalog).forEach((p) => {
+          if (!newSeats.some((s) => s.providerId === p.id)) {
+            newSeats.push({
+              seatId: p.id,
+              providerId: p.id,
+              enabled: false,
+              model: p.default_model,
+              effort: p.default_effort,
+              roleIds: ["general"],
+              persona: buildCombinedPromptForRoleIds(["general"]),
+            });
+          }
+        });
+        if (newSeats.length > 0) councilSeats = newSeats;
+      }
+
+      highlightSelectedAlgoButton();
+      const roundsEl = document.getElementById("rounds-select");
+      if (roundsEl) roundsEl.value = String(selectedRounds);
+      renderProvidersBar();
+      renderJudgeSelect();
+      renderTemplateSelector();
+      savePreferences();
+    }
+
+    function renderExternalApiProvidersTab() {
+      const grid = document.getElementById("external-api-providers-grid");
+      if (!grid) return;
+
+      const cliProviders = Object.values(providersCatalog).filter((p) => p.kind === "cli");
+      const cliPathsHtml = cliProviders
+        .map((cp) => {
+          const stBadge = cp.ready
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono">✓ Ready</span>`
+            : cp.binary_installed
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">⚠️ Login: ${esc(cp.login_command)}</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] bg-white/[0.04] text-zinc-500 border border-white/[0.08] font-mono">Not Installed</span>`;
+          return `
+            <div class="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-zinc-200">${esc(cp.name)} <span class="text-[10px] font-mono text-zinc-500">(${esc(cp.binary)})</span></div>
+                ${stBadge}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="api-tab-cli-path-${cp.id}" type="text"
+                       value="${esc(cp.custom_binary_path || cp.binary_path || "")}"
+                       placeholder="Executable path (e.g. /opt/homebrew/bin/${cp.binary})"
+                       class="w-full px-2.5 py-1 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+                <button type="button" id="save-cli-path-btn-${cp.id}" onclick="saveCustomCliPath('${cp.id}', 'api-tab-cli-path-${cp.id}')"
+                        class="px-2.5 py-1 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-zinc-100 text-[11px] font-medium shrink-0">
+                  Save Path
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const apiCardsHtml = externalApisCatalog
+        .map((ap) => {
+          const statusBadge = ap.has_key
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono">✓ Active (${esc(ap.masked_key)})</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] bg-white/5 text-zinc-400 border border-white/10">No Key</span>`;
+          return `
+            <div class="rounded-xl bg-white/[0.02] border border-white/[0.06] p-3.5 space-y-2.5 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-white">${esc(ap.name)} <span class="text-[10px] font-mono text-zinc-400">(${esc(ap.id)})</span></div>
+                  <div class="text-[11px] text-zinc-500 font-mono truncate">${esc(ap.base_url)}</div>
+                </div>
+                ${statusBadge}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-zinc-400 mb-0.5">Default Model</label>
+                  <input id="api-prov-model-${ap.id}" type="text" value="${esc(ap.default_model)}"
+                         class="w-full px-2 py-1 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-zinc-400 mb-0.5">API Key (${ap.env_key || "Bearer"})</label>
+                  <input id="api-prov-key-${ap.id}" type="password" placeholder="${esc(ap.has_key ? ap.masked_key : "sk-...")}"
+                         class="w-full px-2 py-1 rounded-lg bg-black/50 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-1">
+                ${
+                  ap.is_saved
+                    ? `<button type="button" onclick="removeExternalApiProvider('${ap.id}')"
+                               class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[11px]">
+                         Remove
+                       </button>`
+                    : ""
+                }
+                <button type="button" id="save-api-prov-btn-${ap.id}" onclick="savePresetApiProvider('${ap.id}')"
+                        class="px-3 py-1 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-[11px] font-medium">
+                  Save & Activate
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      grid.innerHTML = `
+        <div class="md:col-span-2 space-y-2 pb-2 border-b border-white/[0.06]">
+          <div class="text-xs font-medium text-zinc-300">CLI Executable Paths (Custom Binary Locations)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${cliPathsHtml}</div>
+        </div>
+        ${apiCardsHtml}
+      `;
+    }
+
+    async function savePresetApiProvider(pid) {
+      const modelEl = document.getElementById(`api-prov-model-${pid}`);
+      const keyEl = document.getElementById(`api-prov-key-${pid}`);
+      const default_model = modelEl ? modelEl.value.trim() : "";
+      const api_key = keyEl ? keyEl.value.trim() : "";
+
+      const res = await fetch("/api/api-providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: pid,
+          default_model,
+          api_key,
+          enabled: true,
+        }),
+      });
+      if (res.ok) {
+        await refreshProvidersAndSeatsAfterApiChange(pid, true);
+      }
+    }
+
+    async function saveCustomApiProvider() {
+      const id = document.getElementById("custom-api-id").value.trim();
+      const name = document.getElementById("custom-api-name").value.trim();
+      const base_url = document.getElementById("custom-api-url").value.trim();
+      const default_model = document.getElementById("custom-api-model").value.trim();
+      const api_key = document.getElementById("custom-api-key").value.trim();
+      if (!id || !base_url || !default_model) {
+        alert("Please fill in ID, Base URL, and Default Model.");
+        return;
+      }
+      const res = await fetch("/api/api-providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          name: name || id,
+          base_url,
+          default_model,
+          api_key,
+          enabled: true,
+        }),
+      });
+      if (res.ok) {
+        document.getElementById("custom-api-id").value = "";
+        document.getElementById("custom-api-name").value = "";
+        document.getElementById("custom-api-url").value = "";
+        document.getElementById("custom-api-model").value = "";
+        document.getElementById("custom-api-key").value = "";
+        await refreshProvidersAndSeatsAfterApiChange(id, true);
+      }
+    }
+
+    async function removeExternalApiProvider(pid) {
+      await fetch(`/api/api-providers/${pid}`, { method: "DELETE" });
+      await refreshProvidersAndSeatsAfterApiChange(pid, false);
+    }
+
+    async function refreshProvidersAndSeatsAfterApiChange(changedPid, enableSeat) {
+      const res = await fetch("/api/providers");
+      providersCatalog = await res.json();
+      syncNewProvidersIntoSeats();
+      councilSeats = councilSeats.filter((s) => providersCatalog[s.providerId]);
+      councilSeats.forEach((s) => {
+        if (s.providerId === changedPid && providersCatalog[changedPid]) {
+          s.enabled = enableSeat && providersCatalog[changedPid].installed;
+          s.model = providersCatalog[changedPid].default_model;
+        }
+      });
+      await loadTemplatesAndApis();
+      renderAddSeatDropdown();
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+    }
+
+    function renderTemplatesTab() {
+      const grid = document.getElementById("templates-list-grid");
+      if (!grid) return;
+      grid.innerHTML = templatesCatalog
+        .map((tpl) => {
+          const isSelected = tpl.id === selectedTemplateId;
+          return `
+            <div class="rounded-xl p-3.5 border transition flex flex-col justify-between gap-2.5 ${
+              isSelected
+                ? "border-zinc-400 bg-white/[0.06]"
+                : "border-white/10 bg-white/[0.02]"
+            }">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-white">${esc(tpl.name)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 font-mono text-[10px]">${esc(tpl.id)}</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-snug">${esc(tpl.description)}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px]">
+                <span class="font-mono text-zinc-400">${esc(tpl.algorithm)} • ${esc(tpl.rounds || 2)}r</span>
+                <div class="flex items-center gap-1.5">
+                  ${
+                    !tpl.builtin
+                      ? `<button type="button" onclick="deleteCustomTemplate('${tpl.id}')"
+                                 class="px-2 py-0.5 rounded bg-red-500/15 hover:bg-red-500/25 text-red-300">Delete</button>`
+                      : ""
+                  }
+                  <button type="button" onclick="applySelectedTemplate('${tpl.id}')"
+                          class="px-2.5 py-0.5 rounded bg-zinc-100 hover:bg-white text-zinc-950 font-medium">
+                    Apply
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function saveCurrentSetupAsTemplate() {
+      const id = document.getElementById("new-tpl-id").value.trim() || `custom-${Date.now().toString(36).slice(-4)}`;
+      const name = document.getElementById("new-tpl-name").value.trim() || id;
+      const description = document.getElementById("new-tpl-desc").value.trim();
+
+      const activeSeats = councilSeats.filter((s) => s.enabled);
+      const participants = activeSeats.map((s) => {
+        const effRoleIds = getEffectiveSeatRoleIds(s);
+        return {
+          seat_id: s.seatId,
+          provider_id: s.providerId,
+          name: computeSeatDisplayName(s),
+          model: s.model,
+          effort: s.effort,
+          role_id: effRoleIds[0] || "general",
+          role_ids: effRoleIds,
+          role_title: effRoleIds.map((rid) => getRoleShortName(getRoleById(rid))).join(" + "),
+          persona: s.persona || buildCombinedPromptForRoleIds(effRoleIds),
+        };
+      });
+
+      const res = await fetch("/api/templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          name,
+          description,
+          algorithm: selectedAlgo,
+          rounds: selectedRounds,
+          judge_provider: selectedJudge,
+          participants,
+          active_providers: activeSeats.map((s) => s.providerId),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        selectedTemplateId = data.template.id;
+        document.getElementById("new-tpl-id").value = "";
+        document.getElementById("new-tpl-name").value = "";
+        document.getElementById("new-tpl-desc").value = "";
+        await loadTemplatesAndApis();
+        renderTemplatesTab();
+      }
+    }
+
+    async function deleteCustomTemplate(tplId) {
+      await fetch(`/api/templates/${tplId}`, { method: "DELETE" });
+      if (selectedTemplateId === tplId) selectedTemplateId = "default";
+      await loadTemplatesAndApis();
+      renderTemplatesTab();
+    }
+
+    function renderApiDocsSnippets() {
+      const docSel = document.getElementById("api-docs-tpl-select");
+      const tplId = (docSel && docSel.value) || selectedTemplateId || "default";
+      const baseUrl = window.location.origin || "http://127.0.0.1:8765";
+      const sampleQ = document.getElementById("question-input").value.trim() || "Should we choose Kafka or RabbitMQ for event-driven architecture?";
+
+      const tplSnippet = `curl -X POST ${baseUrl}/api/v1/ask \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(
+    {
+      question: sampleQ,
+      template: tplId,
+    },
+    null,
+    2
+  )}'`;
+
+      const activeSeats = councilSeats.filter((s) => s.enabled);
+      const paramParticipants = activeSeats.map((s) => {
+        const effRoleIds = getEffectiveSeatRoleIds(s);
+        return {
+          provider: s.providerId,
+          model: s.model,
+          effort: s.effort,
+          role: effRoleIds.map((rid) => getRoleShortName(getRoleById(rid))).join(" + "),
+        };
+      });
+
+      const paramSnippet = `curl -X POST ${baseUrl}/api/v1/ask \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(
+    {
+      question: sampleQ,
+      algorithm: selectedAlgo,
+      rounds: selectedRounds,
+      judge: selectedJudge,
+      participants: paramParticipants,
+    },
+    null,
+    2
+  )}'`;
+
+      const openaiSnippet = `curl -X POST ${baseUrl}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(
+    {
+      model: `council/${tplId}`,
+      messages: [{ role: "user", content: sampleQ }],
+    },
+    null,
+    2
+  )}'`;
+
+      const el1 = document.getElementById("curl-template-code");
+      const el2 = document.getElementById("curl-param-code");
+      const el3 = document.getElementById("curl-openai-code");
+      if (el1) el1.textContent = tplSnippet;
+      if (el2) el2.textContent = paramSnippet;
+      if (el3) el3.textContent = openaiSnippet;
+    }
+
+    function copyTextById(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      navigator.clipboard.writeText(el.textContent);
+    }
+
+    function cloneSeat(sourceSeatId) {
+      const src = getSeatById(sourceSeatId);
+      if (!src) return;
+      const p = providersCatalog[src.providerId];
+      const newSeatId = `${src.providerId}_${Date.now().toString(36).slice(-4)}`;
+      const srcRoleIds = [...normalizeSeatRoles(src)];
+      const newSeat = {
+        seatId: newSeatId,
+        providerId: src.providerId,
+        enabled: true,
+        model: src.model || p.default_model,
+        effort: src.effort || p.default_effort,
+        roleIds: srcRoleIds,
+        persona: src.persona || buildCombinedPromptForRoleIds(srcRoleIds),
+      };
+      const idx = councilSeats.findIndex((s) => s.seatId === sourceSeatId);
+      councilSeats.splice(idx + 1, 0, newSeat);
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+    }
+
+    function addSeatFromDropdown() {
+      const sel = document.getElementById("add-seat-provider-select");
+      const pid = sel ? sel.value : "claude";
+      const p = providersCatalog[pid];
+      if (!p) return;
+      const genRole = getRoleById("general");
+      const newSeatId = `${pid}_${Date.now().toString(36).slice(-4)}`;
+      councilSeats.push({
+        seatId: newSeatId,
+        providerId: pid,
+        enabled: true,
+        model: p.default_model,
+        effort: p.default_effort,
+        roleIds: ["general"],
+        persona: getRolePrompt(genRole),
+      });
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+    }
+
+    function removeSeat(seatId) {
+      if (councilSeats.length <= 2) return;
+      councilSeats = councilSeats.filter((s) => s.seatId !== seatId);
+      if (activeOpenSeatId === seatId) {
+        activeOpenSeatId = null;
+        document.getElementById("provider-config-drawer").classList.add("hidden");
+      }
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+    }
+
+    function setUiMode(mode, userTriggered = false) {
+      uiMode = mode === "advanced" ? "advanced" : "simple";
+      const simpleBtn = document.getElementById("mode-simple-btn");
+      const advBtn = document.getElementById("mode-advanced-btn");
+      const advRow = document.getElementById("advanced-options-row");
+      const addSeatCtrl = document.getElementById("add-seat-controls");
+      const apiBtn = document.getElementById("api-modal-btn");
+      const apiDrawer = document.getElementById("api-hub-drawer");
+      const historyDrawer = document.getElementById("history-drawer");
+      const drawer = document.getElementById("provider-config-drawer");
+      const roleEditorBox = document.getElementById("role-editor-box");
+
+      if (uiMode === "simple") {
+        simpleBtn.className = "px-3 py-1 rounded-md text-xs font-medium bg-zinc-100 text-zinc-950 transition";
+        advBtn.className = "px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition";
+        advRow.classList.add("hidden");
+        addSeatCtrl.classList.add("hidden");
+        if (apiBtn) apiBtn.classList.add("hidden");
+        if (apiDrawer) apiDrawer.classList.add("hidden");
+        if (drawer) drawer.classList.add("hidden");
+        if (roleEditorBox) roleEditorBox.classList.add("hidden");
+        activeOpenSeatId = null;
+        editingRoleId = null;
+
+        if (userTriggered) {
+          if (historyDrawer) historyDrawer.classList.add("hidden");
+          selectedTemplateId = "default";
+          selectedJudge = "claude";
+          selectedRounds = 2;
+          rolesCatalog = JSON.parse(JSON.stringify(DEFAULT_ROLES));
+          councilSeats = buildDefaultSeats();
+          renderTemplateSelector();
+        } else {
+          const seenPids = new Set();
+          councilSeats = councilSeats.filter((s) => {
+            if (seenPids.has(s.providerId)) return false;
+            seenPids.add(s.providerId);
+            return true;
+          });
+          councilSeats.forEach((s) => {
+            const p = providersCatalog[s.providerId];
+            if (p) {
+              s.seatId = p.id;
+              s.model = p.default_model;
+              s.effort = p.default_effort;
+            }
+            const rids = normalizeSeatRoles(s);
+            if (rids.length > 1) {
+              s.roleIds = [rids[0]];
+              s.persona = buildCombinedPromptForRoleIds(s.roleIds);
+            }
+          });
+        }
+      } else {
+        advBtn.className = "px-3 py-1 rounded-md text-xs font-medium bg-zinc-100 text-zinc-950 transition";
+        simpleBtn.className = "px-3 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition";
+        advRow.classList.remove("hidden");
+        addSeatCtrl.classList.remove("hidden");
+        if (apiBtn) apiBtn.classList.remove("hidden");
+      }
+
+      renderRolesPalette();
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+    }
+
+    function setRoleDraggingState(isDragging) {
+      document.querySelectorAll("[id^='provider-dropzone-']").forEach((el) => {
+        if (isDragging) {
+          el.classList.add("role-drop-target");
+        } else {
+          el.classList.remove("role-drop-target", "drop-active");
+        }
+      });
+    }
+
+    window.addEventListener("dragend", () => {
+      draggedRoleId = null;
+      setRoleDraggingState(false);
+    });
+
+    function getProviderTerminalCommand(p) {
+      if (!p) return "";
+      if (p.kind === "api") {
+        return p.login_command || "Add API Key in UI";
+      }
+      if (p.binary_installed && !p.logged_in) {
+        return p.login_command || "";
+      }
+      return "";
+    }
+
+    async function saveCustomCliPath(providerId, inputElId) {
+      const inp = document.getElementById(inputElId);
+      if (!inp) return;
+      const binary_path = inp.value.trim();
+      const res = await fetch("/api/cli-paths", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider_id: providerId, binary_path }),
+      });
+      if (res.ok) {
+        await recheckProvidersAuth();
+        if (activeOpenSeatId) {
+          const openSid = activeOpenSeatId;
+          activeOpenSeatId = null;
+          toggleProviderDrawer(openSid);
+        }
+        if (!document.getElementById("api-hub-drawer").classList.contains("hidden") && activeApiTab === "providers") {
+          renderExternalApiProvidersTab();
+        }
+      }
+    }
+
+    function copyAuthCommand(cmdText, btnEl) {
+      if (!cmdText) return;
+      navigator.clipboard.writeText(cmdText);
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = "✓ Copied";
+        setTimeout(() => {
+          btnEl.textContent = orig;
+        }, 1600);
+      }
+    }
+
+    async function recheckProvidersAuth() {
+      try {
+        const res = await fetch("/api/providers?refresh=true");
+        providersCatalog = await res.json();
+        councilSeats.forEach((s) => {
+          const p = providersCatalog[s.providerId];
+          if (p && p.ready && s.providerId === focusedAuthAlertPid) {
+            s.enabled = true;
+          }
+        });
+        if (focusedAuthAlertPid && providersCatalog[focusedAuthAlertPid]?.ready) {
+          focusedAuthAlertPid = null;
+        }
+        renderProvidersBar();
+        renderJudgeSelect();
+        renderAddSeatDropdown();
+        if (!document.getElementById("onboarding-modal").classList.contains("hidden")) {
+          renderOnboardingDetectedList();
+        }
+        savePreferences();
+      } catch (e) {
+        console.error("Failed to recheck auth:", e);
+      }
+    }
+
+    function renderCliAuthAlertBar() {
+      const bar = document.getElementById("cli-auth-alert-bar");
+      if (!bar) return;
+
+      // Only show Login Required for CLI tools that ARE installed (binary_installed === true) but NOT logged in (!logged_in)
+      const alertProviders = [];
+      const seen = new Set();
+
+      if (
+        focusedAuthAlertPid &&
+        providersCatalog[focusedAuthAlertPid] &&
+        providersCatalog[focusedAuthAlertPid].binary_installed &&
+        !providersCatalog[focusedAuthAlertPid].logged_in
+      ) {
+        alertProviders.push(providersCatalog[focusedAuthAlertPid]);
+        seen.add(focusedAuthAlertPid);
+      }
+
+      councilSeats.forEach((s) => {
+        const p = providersCatalog[s.providerId];
+        if (!p || seen.has(p.id)) return;
+        if (p.kind === "cli" && p.binary_installed && !p.logged_in) {
+          alertProviders.push(p);
+          seen.add(p.id);
+        }
+      });
+
+      if (alertProviders.length === 0) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+
+      bar.classList.remove("hidden");
+      bar.innerHTML = `
+        <div class="space-y-2">
+          ${alertProviders
+            .map((p) => {
+              const cmd = p.login_command || "";
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-amber-400 font-semibold">⚠️ Login Required:</span>
+                    <span class="text-amber-100">${esc(p.name)} (${esc(p.binary)}) is installed but not logged in. Run in terminal:</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <code id="auth-cmd-code-${p.id}" class="px-2.5 py-1 rounded-lg bg-black/60 border border-amber-500/30 text-amber-200 font-mono text-[11px] select-all">${esc(cmd)}</code>
+                    <button type="button" onclick="copyAuthCommand('${cmd.replace(/'/g, "\\'")}', this)"
+                            class="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-100 border border-amber-400/30 text-[11px] font-medium transition">
+                      Copy Command
+                    </button>
+                    <button type="button" onclick="recheckProvidersAuth()"
+                            class="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 text-[11px] transition">
+                      Re-check ↻
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+
+    function dismissFocusedAuthAlert() {
+      focusedAuthAlertPid = null;
+      renderCliAuthAlertBar();
+    }
+
+    function renderRolesPalette() {
+      const listEl = document.getElementById("roles-list");
+      if (!listEl) return;
+      listEl.innerHTML = "";
+
+      rolesCatalog.forEach((role) => {
+        const name = getRoleShortName(role);
+        const card = document.createElement("div");
+        card.id = `role-card-${role.id}`;
+        card.draggable = true;
+        card.dataset.roleId = role.id;
+        card.className =
+          "px-3 py-2 rounded-xl hover:bg-white/[0.04] border border-transparent hover:border-white/[0.07] cursor-grab active:cursor-grabbing transition select-none flex items-center justify-between gap-2";
+
+        card.addEventListener("mouseenter", () => {
+          showHoverTooltip(card, {
+            title: `${role.icon} ${name}`,
+            tag: "Drag to Model",
+            body: role.desc || "",
+            sub: `Persona: "${getRolePrompt(role)}"`,
+            placement: "right",
+          });
+        });
+        card.addEventListener("mouseleave", hideHoverTooltip);
+        card.addEventListener("dragstart", (e) => {
+          hideHoverTooltip();
+          draggedRoleId = role.id;
+          e.dataTransfer.setData("text/plain", role.id);
+          e.dataTransfer.effectAllowed = "copy";
+          setRoleDraggingState(true);
+        });
+        card.addEventListener("dragend", () => {
+          draggedRoleId = null;
+          setRoleDraggingState(false);
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-sm leading-none">${role.icon}</span>
+            <span class="text-xs font-medium text-zinc-300 truncate">${name}</span>
+          </div>
+          ${
+            uiMode === "advanced"
+              ? `<button type="button" id="edit-role-btn-${role.id}" onclick="openRolePromptEditor('${role.id}')"
+                         title="Edit Role Prompt"
+                         class="text-[11px] px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.12] text-zinc-400 hover:text-white transition shrink-0">
+                   ✎
+                 </button>`
+              : ""
+          }
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function openRolePromptEditor(roleId) {
+      if (uiMode !== "advanced") return;
+      const box = document.getElementById("role-editor-box");
+      if (editingRoleId === roleId) {
+        editingRoleId = null;
+        box.classList.add("hidden");
+        return;
+      }
+      editingRoleId = roleId;
+      const role = getRoleById(roleId);
+      const currentPrompt = getRolePrompt(role);
+
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-medium text-zinc-200">${role.icon} ${getRoleShortName(role)}</span>
+          <button type="button" onclick="openRolePromptEditor('${roleId}')" class="text-[11px] text-zinc-400 hover:text-white">✕</button>
+        </div>
+        <textarea id="role-editor-textarea-${roleId}" rows="3"
+                  class="w-full rounded-lg bg-black/60 border border-white/10 p-2 text-xs text-white focus:outline-none">${esc(currentPrompt)}</textarea>
+        <div class="flex justify-end">
+          <button type="button" id="save-role-prompt-btn-${roleId}" onclick="saveRolePromptFromPalette('${roleId}')"
+                  class="px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-white text-[11px] font-medium text-zinc-950">
+            Save
+          </button>
+        </div>
+      `;
+    }
+
+    function saveRolePromptFromPalette(roleId) {
+      const role = getRoleById(roleId);
+      const ta = document.getElementById(`role-editor-textarea-${roleId}`);
+      if (!role || !ta) return;
+      role.prompt = ta.value.trim();
+      councilSeats.forEach((s) => {
+        const rids = normalizeSeatRoles(s);
+        if (rids.includes(roleId)) {
+          s.persona = buildCombinedPromptForRoleIds(rids);
+        }
+      });
+      savePreferences();
+      editingRoleId = null;
+      document.getElementById("role-editor-box").classList.add("hidden");
+      if (activeOpenSeatId) {
+        const openSid = activeOpenSeatId;
+        activeOpenSeatId = null;
+        toggleProviderDrawer(openSid);
+      }
+    }
+
+    function assignRoleToSeat(seatId, roleId) {
+      const seat = getSeatById(seatId);
+      const role = getRoleById(roleId);
+      if (!seat || !role) return;
+
+      const currentRoleIds = normalizeSeatRoles(seat);
+
+      if (uiMode === "simple" || roleId === "general") {
+        seat.roleIds = [role.id];
+      } else {
+        const withoutGeneral = currentRoleIds.filter((id) => id !== "general");
+        if (!withoutGeneral.includes(role.id)) {
+          withoutGeneral.push(role.id);
+        }
+        seat.roleIds = withoutGeneral.length > 0 ? withoutGeneral : ["general"];
+      }
+
+      seat.persona = buildCombinedPromptForRoleIds(seat.roleIds);
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+      if (activeOpenSeatId === seatId && uiMode === "advanced") {
+        activeOpenSeatId = null;
+        toggleProviderDrawer(seatId);
+      }
+    }
+
+    function toggleRoleOnSeatInDrawer(seatId, roleId) {
+      const seat = getSeatById(seatId);
+      if (!seat) return;
+      let rids = normalizeSeatRoles(seat);
+      if (roleId === "general") {
+        seat.roleIds = ["general"];
+      } else if (rids.includes(roleId)) {
+        rids = rids.filter((id) => id !== roleId);
+        seat.roleIds = rids.length > 0 ? rids : ["general"];
+      } else {
+        rids = rids.filter((id) => id !== "general");
+        rids.push(roleId);
+        seat.roleIds = rids;
+      }
+      seat.persona = buildCombinedPromptForRoleIds(seat.roleIds);
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+      if (activeOpenSeatId === seatId) {
+        activeOpenSeatId = null;
+        toggleProviderDrawer(seatId);
+      }
+    }
+
+    function removeRoleFromSeat(seatId, roleId, evt) {
+      if (evt) evt.stopPropagation();
+      const seat = getSeatById(seatId);
+      if (!seat) return;
+      const rids = normalizeSeatRoles(seat).filter((id) => id !== roleId);
+      seat.roleIds = rids.length > 0 ? rids : ["general"];
+      seat.persona = buildCombinedPromptForRoleIds(seat.roleIds);
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+      if (activeOpenSeatId === seatId && uiMode === "advanced") {
+        activeOpenSeatId = null;
+        toggleProviderDrawer(seatId);
+      }
+    }
+
+    function resetAllSeatsAndRoles() {
+      rolesCatalog = JSON.parse(JSON.stringify(DEFAULT_ROLES));
+      selectedTemplateId = "default";
+      councilSeats = buildDefaultSeats();
+      activeOpenSeatId = null;
+      document.getElementById("provider-config-drawer").classList.add("hidden");
+      renderTemplateSelector();
+      savePreferences();
+      renderRolesPalette();
+      renderProvidersBar();
+      renderJudgeSelect();
+    }
+
+    function renderAddSeatDropdown() {
+      const sel = document.getElementById("add-seat-provider-select");
+      if (!sel || !Object.keys(providersCatalog).length) return;
+      const prevVal = sel.value || "claude";
+      sel.innerHTML = Object.values(providersCatalog)
+        .map(
+          (p) =>
+            `<option value="${p.id}" ${p.id === prevVal ? "selected" : ""}>${esc(p.name)}${
+              p.installed ? "" : " [Not Configured]"
+            }</option>`
+        )
+        .join("");
+    }
+
+    async function loadProviders() {
+      try {
+        const res = await fetch("/api/providers");
+        providersCatalog = await res.json();
+
+        let savedSeats = null;
+        try {
+          savedSeats = JSON.parse(localStorage.getItem("council_seats_v2") || "null");
+        } catch (_) {}
+
+        if (Array.isArray(savedSeats) && savedSeats.length > 0) {
+          councilSeats = savedSeats
+            .filter((s) => providersCatalog[s.providerId])
+            .map((s) => {
+              normalizeSeatRoles(s);
+              if (!providersCatalog[s.providerId].ready) {
+                s.enabled = false;
+              }
+              return s;
+            });
+          syncNewProvidersIntoSeats();
+        } else {
+          councilSeats = buildDefaultSeats();
+        }
+
+        await loadTemplatesAndApis();
+        setUiMode(uiMode);
+        highlightSelectedAlgoButton();
+        renderAddSeatDropdown();
+        refreshHistoryList();
+
+        if (!localStorage.getItem("council_onboarded_v1")) {
+          openOnboardingModal();
+        }
+      } catch (e) {
+        console.error("Failed to load providers:", e);
+      }
+    }
+
+    // --- ONBOARDING & INTERACTIVE SPOTLIGHT TOUR ---
+
+    const ONBOARDING_DEFAULT_MODELS = {
+      deepseek: "deepseek-chat",
+      openrouter: "deepseek/deepseek-r1",
+      openai_api: "gpt-4.1",
+      groq: "llama-3.3-70b-versatile",
+      custom: "",
+    };
+
+    function openOnboardingModal() {
+      endSpotlightTour(false);
+      renderOnboardingDetectedList();
+      document.getElementById("onboarding-modal").classList.remove("hidden");
+    }
+
+    function closeOnboardingModal() {
+      localStorage.setItem("council_onboarded_v1", "1");
+      document.getElementById("onboarding-modal").classList.add("hidden");
+    }
+
+    function onOnboardingProviderTypeChange() {
+      const sel = document.getElementById("onb-provider-select").value;
+      const modelInp = document.getElementById("onb-model-input");
+      const customRow = document.getElementById("onb-custom-row");
+      if (modelInp) modelInp.value = ONBOARDING_DEFAULT_MODELS[sel] || "";
+      if (customRow) {
+        if (sel === "custom") customRow.classList.remove("hidden");
+        else customRow.classList.add("hidden");
+      }
+    }
+
+    function renderOnboardingDetectedList() {
+      const listEl = document.getElementById("onboarding-detected-list");
+      const countEl = document.getElementById("onboarding-detected-count");
+      if (!listEl) return;
+      const allProviders = Object.values(providersCatalog);
+      const detectedCount = allProviders.filter((p) => p.ready).length;
+      if (countEl) countEl.textContent = `${detectedCount} Logged In & Ready`;
+
+      // Show ready first, then binary_installed (needs login), then uninstalled CLI, then API
+      const sorted = [...allProviders].sort((a, b) => {
+        if (Number(b.ready) !== Number(a.ready)) return Number(b.ready) - Number(a.ready);
+        if (Number(b.binary_installed) !== Number(a.binary_installed)) return Number(b.binary_installed) - Number(a.binary_installed);
+        return (a.kind === "cli" ? 0 : 1) - (b.kind === "cli" ? 0 : 1);
+      });
+      listEl.innerHTML = sorted
+        .map((p) => {
+          const dot = DOT_COLORS[p.id] || "bg-cyan-400";
+          const endpointText = p.kind === "api" ? p.base_url : `${p.binary} CLI`;
+          const needsLoginOnly = p.kind === "cli" && p.binary_installed && !p.logged_in;
+          const cmd = needsLoginOnly ? p.login_command : "";
+          let badge = "";
+          if (p.ready) {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono">✓ Ready</span>`;
+          } else if (needsLoginOnly) {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">⚠️ Login Required</span>`;
+          } else {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-white/[0.04] text-zinc-500 border border-white/[0.06] font-mono">${
+              p.kind === "api" ? "No API Key" : "Not Installed"
+            }</span>`;
+          }
+
+          const cmdRow =
+            needsLoginOnly && cmd
+              ? `
+                <div class="flex items-center justify-between gap-1.5 pt-1.5 mt-1.5 border-t border-white/[0.06]">
+                  <code class="text-[10px] font-mono text-amber-300/90 truncate select-all" title="${esc(cmd)}">$ ${esc(cmd)}</code>
+                  <button type="button" onclick="copyAuthCommand('${cmd.replace(/'/g, "\\'")}', this)"
+                          class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 text-[10px] font-medium shrink-0">
+                    Copy
+                  </button>
+                </div>
+              `
+              : "";
+
+          return `
+            <div class="flex flex-col justify-between px-3 py-2 rounded-xl border ${
+              p.ready
+                ? "bg-white/[0.03] border-white/[0.1]"
+                : needsLoginOnly
+                ? "bg-amber-500/[0.05] border-amber-500/30"
+                : "bg-transparent border-white/[0.04] opacity-45"
+            }">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full ${p.ready ? dot : needsLoginOnly ? "bg-amber-400" : "bg-zinc-600"} shrink-0"></span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-medium ${p.ready || needsLoginOnly ? "text-zinc-100" : "text-zinc-500"} truncate">${esc(p.name)}</div>
+                    <div class="text-[10px] text-zinc-500 font-mono truncate">${esc(endpointText)} • ${esc(p.default_model)}</div>
+                  </div>
+                </div>
+                <div class="shrink-0">${badge}</div>
+              </div>
+              ${cmdRow}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function addLlmFromOnboarding() {
+      const sel = document.getElementById("onb-provider-select").value;
+      const default_model = document.getElementById("onb-model-input").value.trim();
+      const api_key = document.getElementById("onb-key-input").value.trim();
+      if (!api_key) {
+        alert("Please enter an API Key.");
+        return;
+      }
+
+      let payload = {
+        id: sel,
+        default_model: default_model || ONBOARDING_DEFAULT_MODELS[sel] || "gpt-4.1",
+        api_key,
+        enabled: true,
+      };
+
+      if (sel === "custom") {
+        const cName = document.getElementById("onb-custom-name").value.trim();
+        const cUrl = document.getElementById("onb-custom-url").value.trim();
+        if (!cName || !cUrl || !default_model) {
+          alert("Please fill in Provider Name, Base URL, and Model.");
+          return;
+        }
+        payload = {
+          id: cName.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+          name: cName,
+          base_url: cUrl,
+          default_model,
+          api_key,
+          enabled: true,
+        };
+      }
+
+      const res = await fetch("/api/api-providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        document.getElementById("onb-key-input").value = "";
+        await refreshProvidersAndSeatsAfterApiChange(payload.id, true);
+        renderOnboardingDetectedList();
+      }
+    }
+
+    const TOUR_STEPS = [
+      {
+        targetId: "composer-section",
+        title: "1. Ask & Select Council Members",
+        desc: "Type your architectural question or problem here. In the bottom bar, toggle which detected LLMs participate and click Convene Council.",
+        placement: "bottom",
+      },
+      {
+        targetId: "roles-aside",
+        title: "2. Drag & Drop Specialist Roles",
+        desc: "Drag any role (System Architect, Devil's Advocate, Security & Risk, etc.) onto a council member to shape its perspective.",
+        placement: "right",
+      },
+      {
+        targetId: "algo-section",
+        title: "3. Pick a Deliberation Algorithm",
+        desc: "Choose how the council reaches a verdict: multi-round Debate, Karpathy's 3-Stage Council, Mixture of Agents, Blind Vote, or Red-Team stress testing.",
+        placement: "top",
+      },
+      {
+        targetId: "mode-toggle-group",
+        title: "4. Simple vs. Advanced Mode",
+        desc: "Simple Mode keeps everything zero-config. Switch to Advanced Mode anytime to clone seats, stack multiple roles, pick specific models/efforts, or use Templates & the REST API.",
+        placement: "bottom-left",
+      },
+    ];
+
+    let currentTourStepIdx = -1;
+
+    function startSpotlightTour() {
+      closeOnboardingModal();
+      setUiMode("simple", false);
+      currentTourStepIdx = 0;
+      document.getElementById("tour-spotlight-layer").classList.remove("hidden");
+      renderTourStep();
+    }
+
+    function renderTourStep() {
+      if (currentTourStepIdx < 0 || currentTourStepIdx >= TOUR_STEPS.length) {
+        endSpotlightTour();
+        return;
+      }
+      const step = TOUR_STEPS[currentTourStepIdx];
+      const targetEl = document.getElementById(step.targetId);
+      if (!targetEl) return;
+
+      const rect = targetEl.getBoundingClientRect();
+      const pad = 8;
+      const ring = document.getElementById("tour-focus-ring");
+      ring.style.top = `${Math.max(4, rect.top - pad)}px`;
+      ring.style.left = `${Math.max(4, rect.left - pad)}px`;
+      ring.style.width = `${rect.width + pad * 2}px`;
+      ring.style.height = `${rect.height + pad * 2}px`;
+
+      document.getElementById("tour-step-badge").textContent = `Step ${currentTourStepIdx + 1} of ${TOUR_STEPS.length}`;
+      document.getElementById("tour-step-title").textContent = step.title;
+      document.getElementById("tour-step-desc").textContent = step.desc;
+
+      const prevBtn = document.getElementById("tour-prev-btn");
+      const nextBtn = document.getElementById("tour-next-btn");
+      prevBtn.style.visibility = currentTourStepIdx === 0 ? "hidden" : "visible";
+      nextBtn.textContent = currentTourStepIdx === TOUR_STEPS.length - 1 ? "Finish ✓" : "Next →";
+
+      const pop = document.getElementById("tour-popover-card");
+      const popWidth = 320;
+      const popHeight = 190;
+      let popTop = rect.bottom + 18;
+      let popLeft = rect.left;
+
+      if (step.placement === "right") {
+        popTop = rect.top;
+        popLeft = rect.right + 20;
+      } else if (step.placement === "top") {
+        popTop = Math.max(16, rect.top - popHeight - 16);
+        popLeft = rect.left;
+      } else if (step.placement === "bottom-left") {
+        popTop = rect.bottom + 16;
+        popLeft = Math.max(16, rect.right - popWidth);
+      }
+
+      if (popLeft + popWidth > window.innerWidth - 16) {
+        popLeft = window.innerWidth - popWidth - 16;
+      }
+      if (popTop + popHeight > window.innerHeight - 16) {
+        popTop = Math.max(16, window.innerHeight - popHeight - 16);
+      }
+
+      pop.style.top = `${popTop}px`;
+      pop.style.left = `${Math.max(16, popLeft)}px`;
+    }
+
+    function nextTourStep() {
+      if (currentTourStepIdx < TOUR_STEPS.length - 1) {
+        currentTourStepIdx += 1;
+        renderTourStep();
+      } else {
+        endSpotlightTour();
+      }
+    }
+
+    function prevTourStep() {
+      if (currentTourStepIdx > 0) {
+        currentTourStepIdx -= 1;
+        renderTourStep();
+      }
+    }
+
+    function endSpotlightTour(markOnboarded = true) {
+      currentTourStepIdx = -1;
+      const layer = document.getElementById("tour-spotlight-layer");
+      if (layer) layer.classList.add("hidden");
+      if (markOnboarded) {
+        localStorage.setItem("council_onboarded_v1", "1");
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (currentTourStepIdx >= 0) renderTourStep();
+    });
+
+    function focusProviderAuthHint(providerId, evt) {
+      if (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+      }
+      focusedAuthAlertPid = providerId;
+      renderCliAuthAlertBar();
+    }
+
+    function renderProvidersBar() {
+      const cbContainer = document.getElementById("providers-checkboxes");
+      if (!cbContainer || !Object.keys(providersCatalog).length) return;
+      cbContainer.innerHTML = "";
+
+      const countsByPid = {};
+      councilSeats.forEach((s) => {
+        countsByPid[s.providerId] = (countsByPid[s.providerId] || 0) + 1;
+      });
+      const seenByPid = {};
+
+      councilSeats.forEach((seat) => {
+        const p = providersCatalog[seat.providerId];
+        if (!p) return;
+
+        // In Simple Mode: show all CLI tools (so user immediately sees if any CLI needs login) + any active/ready API tools
+        if (uiMode === "simple" && p.kind === "api" && !p.ready && !seat.enabled) {
+          return;
+        }
+
+        seenByPid[seat.providerId] = (seenByPid[seat.providerId] || 0) + 1;
+        const seatNum = countsByPid[seat.providerId] > 1 ? ` #${seenByPid[seat.providerId]}` : "";
+        const seatTitle = esc(`${p.name}${seatNum}`);
+
+        const effRoleIds = getEffectiveSeatRoleIds(seat);
+        const isSelectedDrawer = activeOpenSeatId === seat.seatId && uiMode === "advanced";
+        const canRemove = countsByPid[seat.providerId] > 1 && councilSeats.length > 2;
+        const dotColor = DOT_COLORS[seat.providerId] || "bg-cyan-400";
+        const needsLoginOnly = p.kind === "cli" && p.binary_installed && !p.logged_in;
+        const notInstalledCli = p.kind === "cli" && !p.binary_installed;
+        const cmd = needsLoginOnly ? p.login_command : "";
+
+        const pill = document.createElement("div");
+        pill.id = `provider-dropzone-${seat.seatId}`;
+        pill.dataset.seatId = seat.seatId;
+
+        if (needsLoginOnly && cmd) {
+          pill.addEventListener("mouseenter", () => {
+            showHoverTooltip(pill, {
+              title: `⚠️ ${p.name} — Login Required`,
+              tag: p.binary || "Auth",
+              body: `${p.name} CLI is installed (${p.binary_path || p.binary}) but not logged in. Run this command in your terminal:`,
+              sub: `Command: ${cmd}`,
+              placement: "bottom",
+            });
+          });
+          pill.addEventListener("mouseleave", hideHoverTooltip);
+        }
+
+        pill.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+          pill.classList.add("drop-active");
+        });
+        pill.addEventListener("dragleave", () => {
+          pill.classList.remove("drop-active");
+        });
+        pill.addEventListener("drop", (e) => {
+          e.preventDefault();
+          pill.classList.remove("drop-active");
+          setRoleDraggingState(false);
+          const droppedRoleId = e.dataTransfer.getData("text/plain") || draggedRoleId;
+          draggedRoleId = null;
+          if (droppedRoleId) {
+            assignRoleToSeat(seat.seatId, droppedRoleId);
+          }
+        });
+
+        const badgesHtml = effRoleIds
+          .map((rid) => {
+            const roleObj = getRoleById(rid);
+            const rLabel = getRoleShortName(roleObj);
+            const showRemoveRole = uiMode === "advanced" && (effRoleIds.length > 1 || rid !== "general");
+            return `
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-zinc-400 bg-white/[0.04]">
+                <span>${roleObj.icon}</span>
+                <span>${rLabel}</span>
+                ${
+                  showRemoveRole
+                    ? `<button type="button" onclick="removeRoleFromSeat('${seat.seatId}', '${rid}', event)"
+                               title="Remove role"
+                               class="ml-0.5 text-zinc-400 hover:text-red-300 font-bold">×</button>`
+                    : ""
+                }
+              </span>
+            `;
+          })
+          .join("");
+
+        const authBadgeHtml = needsLoginOnly
+          ? `<button type="button" onclick="focusProviderAuthHint('${p.id}', event)"
+                     class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition"
+                     title="Run in terminal: ${esc(cmd)}">
+               ⚠️ Run: ${esc(p.login_command)}
+             </button>`
+          : notInstalledCli
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-500 bg-white/[0.02]">Not Installed</span>`
+          : "";
+
+        const dropHintHtml = `<span class="drop-target-hint hidden items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">+ Drop role</span>`;
+
+        if (uiMode === "simple") {
+          pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition select-none ${
+            seat.enabled && p.ready
+              ? "bg-white/[0.03] border-white/[0.08] text-zinc-100 hover:border-white/[0.16]"
+              : needsLoginOnly
+              ? "bg-amber-500/[0.05] border-amber-500/30 text-zinc-200 hover:border-amber-400/50"
+              : "bg-transparent border-white/[0.04] text-zinc-500 opacity-45"
+          }`;
+
+          pill.innerHTML = `
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs">
+              <input type="checkbox" value="${seat.seatId}" class="prov-cb accent-zinc-200 rounded"
+                     ${seat.enabled ? "checked" : ""}
+                     ${notInstalledCli ? "disabled" : ""}
+                     onchange="toggleSeatEnabled('${seat.seatId}', this.checked)" />
+              <span class="w-1.5 h-1.5 rounded-full ${seat.enabled && p.ready ? dotColor : needsLoginOnly ? "bg-amber-400" : "bg-zinc-600"}"></span>
+              <span class="font-medium">${seatTitle}</span>
+            </label>
+            <div id="provider-role-badge-${seat.seatId}" class="flex items-center gap-1">
+              ${notInstalledCli ? "" : badgesHtml}
+              ${authBadgeHtml}
+              ${dropHintHtml}
+            </div>
+          `;
+        } else {
+          pill.className = `rounded-xl border px-3 py-2 transition flex flex-col justify-between gap-1.5 min-w-[195px] ${
+            isSelectedDrawer
+              ? "border-zinc-300 bg-white/[0.06]"
+              : seat.enabled && p.ready
+              ? "border-white/[0.08] bg-white/[0.025] hover:border-white/[0.15]"
+              : needsLoginOnly
+              ? "border-amber-500/30 bg-amber-500/[0.05] hover:border-amber-400/50"
+              : "border-white/[0.04] bg-transparent text-zinc-500 opacity-50"
+          }`;
+
+          pill.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none min-w-0" title="Include / exclude from council">
+                <input type="checkbox" value="${seat.seatId}" class="prov-cb accent-zinc-200"
+                       ${seat.enabled ? "checked" : ""}
+                       ${notInstalledCli ? "disabled" : ""}
+                       onchange="toggleSeatEnabled('${seat.seatId}', this.checked)" />
+                <span class="w-1.5 h-1.5 rounded-full ${p.ready ? dotColor : needsLoginOnly ? "bg-amber-400" : "bg-zinc-600"} shrink-0"></span>
+                <span class="font-medium ${notInstalledCli ? "text-zinc-400" : "text-zinc-100"} text-xs truncate">${seatTitle}</span>
+              </label>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="clone-seat-btn-${seat.seatId}" onclick="cloneSeat('${seat.seatId}')"
+                        title="Add a 2nd seat from this provider"
+                        class="px-1.5 py-0.5 rounded text-[11px] bg-white/[0.04] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition">
+                  ⧉
+                </button>
+                ${
+                  canRemove
+                    ? `<button type="button" id="remove-seat-btn-${seat.seatId}" onclick="removeSeat('${seat.seatId}')"
+                               title="Remove seat"
+                               class="px-1.5 py-0.5 rounded text-[11px] bg-white/[0.04] hover:bg-red-500/30 text-zinc-400 hover:text-red-200 transition">
+                         ✕
+                       </button>`
+                    : ""
+                }
+              </div>
+            </div>
+            <div id="provider-role-badge-${seat.seatId}" class="flex flex-wrap gap-1">
+              ${notInstalledCli ? "" : badgesHtml}
+              ${authBadgeHtml}
+              ${dropHintHtml}
+            </div>
+            <button type="button"
+                    id="provider-pill-btn-${seat.seatId}"
+                    onclick="toggleProviderDrawer('${seat.seatId}')"
+                    class="w-full flex items-center justify-between px-2 py-1 rounded-lg bg-black/40 hover:bg-black/60 text-left text-[11px] border border-white/[0.05] transition">
+              <span class="font-mono text-zinc-300 truncate">${notInstalledCli ? "⚙ Set CLI Path" : esc(`${seat.model} • ${seat.effort}`)}</span>
+              <span class="text-zinc-500 text-[10px] ml-1">${isSelectedDrawer ? "▴" : "▾"}</span>
+            </button>
+          `;
+        }
+        cbContainer.appendChild(pill);
+      });
+
+      renderCliAuthAlertBar();
+    }
+
+    function renderJudgeSelect() {
+      const judgeSelect = document.getElementById("judge-select");
+      if (!judgeSelect || !Object.keys(providersCatalog).length) return;
+      judgeSelect.innerHTML = "";
+      councilSeats.forEach((seat) => {
+        const p = providersCatalog[seat.providerId];
+        if (!p) return;
+        const opt = document.createElement("option");
+        opt.value = seat.seatId;
+        opt.textContent = `${computeSeatDisplayName(seat)} (${seat.model} • ${seat.effort})${
+          p.installed ? "" : " [Not Configured]"
+        }`;
+        if (seat.seatId === selectedJudge || seat.providerId === selectedJudge) opt.selected = true;
+        judgeSelect.appendChild(opt);
+      });
+    }
+
+    function toggleSeatEnabled(seatId, checked) {
+      const seat = getSeatById(seatId);
+      if (!seat) return;
+      const p = providersCatalog[seat.providerId];
+      if (checked && p && !p.ready) {
+        focusedAuthAlertPid = p.id;
+      } else if (!checked && p && focusedAuthAlertPid === p.id) {
+        focusedAuthAlertPid = null;
+      }
+      seat.enabled = checked;
+      renderProvidersBar();
+      savePreferences();
+    }
+
+    function toggleProviderDrawer(seatId) {
+      if (uiMode !== "advanced") return;
+      const drawer = document.getElementById("provider-config-drawer");
+      if (activeOpenSeatId === seatId) {
+        activeOpenSeatId = null;
+        drawer.classList.add("hidden");
+        renderProvidersBar();
+        return;
+      }
+
+      activeOpenSeatId = seatId;
+      renderProvidersBar();
+      const seat = getSeatById(seatId);
+      if (!seat) return;
+      const p = providersCatalog[seat.providerId];
+      const seatRoleIds = normalizeSeatRoles(seat);
+
+      const modelOptionsHtml = (p.available_models || [])
+        .map((m) => `<option value="${esc(m.id)}" ${seat.model === m.id ? "selected" : ""}>${esc(m.label)} (${esc(m.id)})</option>`)
+        .join("");
+
+      const effortOptionsHtml = (p.available_efforts || [])
+        .map((ef) => `<option value="${ef.id}" ${seat.effort === ef.id ? "selected" : ""}>${ef.label}</option>`)
+        .join("");
+
+      const roleChipsHtml = rolesCatalog
+        .map((r) => {
+          const rName = getRoleShortName(r);
+          const isActive = seatRoleIds.includes(r.id);
+          return `
+            <button type="button"
+                    id="drawer-role-chip-${seatId}-${r.id}"
+                    onclick="toggleRoleOnSeatInDrawer('${seatId}', '${r.id}')"
+                    class="px-2 py-1 rounded-lg text-[11px] font-medium border transition ${
+                      isActive
+                        ? "border-zinc-300 bg-white/[0.12] text-white"
+                        : "border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200"
+                    }">
+              ${r.icon} ${rName}
+            </button>
+          `;
+        })
+        .join("");
+
+      drawer.classList.remove("hidden");
+      drawer.innerHTML = `
+        <div class="flex items-center justify-between border-b border-white/[0.06] pb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-white">${esc(computeSeatDisplayName(seat))} Settings</span>
+            <span class="text-[11px] text-zinc-500">(${esc(p.kind === "api" ? p.base_url : p.binary)})</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="resetSeatDefaults('${seatId}')"
+                    class="text-[11px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300">
+              Reset
+            </button>
+            <button type="button" onclick="toggleProviderDrawer('${seatId}')"
+                    class="text-[11px] px-2 py-0.5 rounded bg-white/[0.1] text-zinc-200">
+              Close ✕
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-zinc-400 font-medium mb-1">Model</label>
+            <select id="drawer-model-${seatId}" onchange="updateSeatSetting('${seatId}', 'model', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white focus:outline-none">
+              ${modelOptionsHtml}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-zinc-400 font-medium mb-1">Reasoning Effort</label>
+            <select id="drawer-effort-${seatId}" onchange="updateSeatSetting('${seatId}', 'effort', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white focus:outline-none">
+              ${effortOptionsHtml}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-zinc-400 font-medium mb-1">Custom Model ID</label>
+            <input type="text" value="${esc(seat.model)}"
+                   onchange="updateSeatSetting('${seatId}', 'model', this.value.trim())"
+                   placeholder="Any model ID, e.g. opus"
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+          </div>
+        </div>
+
+        ${
+          p.kind === "cli"
+            ? `
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] text-zinc-400 font-medium">CLI Executable Path (${p.binary})</label>
+              <span class="text-[10px] font-mono ${p.binary_installed ? "text-emerald-400" : "text-zinc-500"}">
+                ${p.binary_installed ? `✓ Found: ${esc(p.binary_path)}` : "Not found in default PATH"}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="drawer-cli-path-${seatId}" type="text"
+                     value="${esc(p.custom_binary_path || p.binary_path || "")}"
+                     placeholder="Enter custom binary path (e.g. /opt/homebrew/bin/${p.binary} or ~/.local/bin/${p.binary})"
+                     class="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-white font-mono focus:outline-none" />
+              <button type="button" id="drawer-save-cli-path-${seatId}"
+                      onclick="saveCustomCliPath('${p.id}', 'drawer-cli-path-${seatId}')"
+                      class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-medium shrink-0">
+                Save Path
+              </button>
+            </div>
+          </div>
+        `
+            : ""
+        }
+
+        <div>
+          <label class="block text-[11px] text-zinc-400 font-medium mb-1">Assigned Roles</label>
+          <div class="flex flex-wrap gap-1.5">${roleChipsHtml}</div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-zinc-400 font-medium mb-1">Role System Prompt</label>
+          <textarea id="drawer-persona-${seatId}" rows="2"
+                    onchange="updateSeatSetting('${seatId}', 'persona', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs text-zinc-200 focus:outline-none">${esc(seat.persona)}</textarea>
+        </div>
+      `;
+    }
+
+    function updateSeatSetting(seatId, key, value) {
+      if (!value && key === "model") return;
+      const seat = getSeatById(seatId);
+      if (!seat) return;
+      seat[key] = value;
+      renderProvidersBar();
+      renderJudgeSelect();
+      savePreferences();
+      if (activeOpenSeatId === seatId) {
+        activeOpenSeatId = null;
+        toggleProviderDrawer(seatId);
+      }
+    }
+
+    function resetSeatDefaults(seatId) {
+      const seat = getSeatById(seatId);
+      if (!seat) return;
+      const p = providersCatalog[seat.providerId];
+      seat.model = p.default_model;
+      seat.effort = p.default_effort;
+      seat.roleIds = ["general"];
+      seat.persona = buildCombinedPromptForRoleIds(["general"]);
+      savePreferences();
+      activeOpenSeatId = null;
+      toggleProviderDrawer(seatId);
+      renderJudgeSelect();
+    }
+
+    async function refreshHistoryList() {
+      try {
+        const res = await fetch("/api/history");
+        const items = await res.json();
+        document.getElementById("history-count-badge").textContent = items.length;
+        const listEl = document.getElementById("history-list");
+        if (!items.length) {
+          listEl.innerHTML = `<div class="text-xs text-zinc-500 col-span-3">No saved sessions yet.</div>`;
+          return;
+        }
+        listEl.innerHTML = items
+          .map(
+            (item) => `
+          <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-white/20 transition flex flex-col justify-between gap-2">
+            <div onclick="loadHistorySession('${safeId(item.id)}')" class="cursor-pointer space-y-1">
+              <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                <span class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 font-mono">${esc(item.algorithm)}</span>
+                <span>${esc(item.total_duration_sec)}s</span>
+              </div>
+              <p class="text-xs text-white font-medium line-clamp-2">${esc(item.question)}</p>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-white/[0.05] text-[11px] text-zinc-500">
+              <span class="truncate max-w-[180px]">${esc((item.active_providers || []).join(", "))}</span>
+              <button onclick="deleteHistorySession('${safeId(item.id)}')" class="text-red-400 hover:text-red-300 shrink-0">Delete</button>
+            </div>
+          </div>
+        `
+          )
+          .join("");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function toggleHistoryModal() {
+      const dr = document.getElementById("history-drawer");
+      dr.classList.toggle("hidden");
+      if (!dr.classList.contains("hidden")) {
+        refreshHistoryList();
+      }
+    }
+
+    function clearCurrentSession() {
+      localStorage.removeItem("council_active_session_id");
+      lastResultData = null;
+      document.getElementById("question-input").value = "";
+      document.getElementById("stages-container").innerHTML = "";
+      const verdictContainer = document.getElementById("verdict-container");
+      verdictContainer.classList.add("hidden");
+      verdictContainer.innerHTML = "";
+      document.getElementById("new-session-btn").classList.add("hidden");
+      document.getElementById("status-banner").textContent = "";
+    }
+
+    async function loadHistorySession(sessionId, silent = false) {
+      const res = await fetch(`/api/history/${sessionId}`);
+      if (!res.ok) {
+        if (silent) localStorage.removeItem("council_active_session_id");
+        return;
+      }
+      const data = await res.json();
+      lastResultData = data;
+      localStorage.setItem("council_active_session_id", sessionId);
+
+      document.getElementById("question-input").value = data.question || "";
+      document.getElementById("new-session-btn").classList.remove("hidden");
+      document.getElementById("history-drawer").classList.add("hidden");
+
+      const stagesContainer = document.getElementById("stages-container");
+      stagesContainer.innerHTML = "";
+
+      (data.stages || []).forEach((st) => {
+        ensureStageSection(st.stage_id, st.stage_title);
+        const meta = document.getElementById(`stage-meta-${st.stage_id}`);
+        if (meta) meta.textContent = "Completed";
+        Object.values(st.responses || {}).forEach((r) => {
+          upsertProviderCard(
+            st.stage_id,
+            r.provider_id,
+            r.base_provider_id || r.provider_id.split("_")[0],
+            r.provider_name,
+            r.model,
+            r.effort,
+            r.ok ? "done" : "error",
+            r.content,
+            r.duration_sec,
+            r.error
+          );
+        });
+      });
+
+      if (data.scoreboard) {
+        renderScoreboard(data.scoreboard);
+      }
+
+      renderVerdictBox(data);
+    }
+
+    async function deleteHistorySession(sessionId) {
+      await fetch(`/api/history/${sessionId}`, { method: "DELETE" });
+      if (localStorage.getItem("council_active_session_id") === sessionId) {
+        clearCurrentSession();
+      }
+      refreshHistoryList();
+    }
+
+    function highlightSelectedAlgoButton() {
+      document.querySelectorAll(".algo-btn").forEach((b) => {
+        const algoKey = b.dataset.algo;
+        if (algoKey === selectedAlgo) {
+          b.className = "algo-btn text-left p-3.5 rounded-xl border border-zinc-300/40 bg-white/[0.05] transition flex flex-col justify-between gap-1.5";
+        } else {
+          b.className = "algo-btn text-left p-3.5 rounded-xl border border-white/[0.06] bg-[#121215] hover:border-white/[0.14] hover:bg-white/[0.03] transition flex flex-col justify-between gap-1.5";
+        }
+      });
+      const rw = document.getElementById("rounds-wrapper");
+      if (rw) rw.style.opacity = selectedAlgo === "debate" ? "1" : "0.4";
+    }
+
+    const ALGO_DETAILED_INFO = {
+      debate: {
+        title: "🗣️ Multi-Agent Debate (MAD)",
+        tag: "2+ Rounds",
+        body: "Round 1: All council members answer independently in parallel. Round 2..N: Every model reads its peers' arguments, critiques logical flaws (with anti-sycophancy instructions), and refines its position. Final: The Supreme Judge synthesizes consensus and resolves disputes.",
+        sub: "Best for: Architectural trade-offs, system design decisions, and deep engineering debates.",
+      },
+      karpathy: {
+        title: "🏛️ Karpathy 3-Stage Council",
+        tag: "Peer Ranked",
+        body: "Stage 1: Models generate parallel first opinions. Stage 2: Responses are anonymized (Response_A, Response_B) and each model blindly critiques and ranks its peers from best to worst. Stage 3: The Chairman synthesizes all opinions and peer rankings into one verdict.",
+        sub: "Best for: Eliminating brand/model bias through anonymous peer review before final synthesis.",
+      },
+      moa: {
+        title: "🧬 Mixture of Agents (MoA)",
+        tag: "2-Layer Fusion",
+        body: "Layer 1 (Proposers): All active models generate diverse candidate solutions in parallel from their assigned role perspectives. Layer 2 (Master Aggregator): The Judge extracts and fuses the strongest insights from every proposer into a single superior response.",
+        sub: "Best for: Comprehensive code generation, technical explanations, and combining complementary strengths.",
+      },
+      blind_vote: {
+        title: "🗳️ Blind Peer-Review Leaderboard",
+        tag: "1–10 JSON Score",
+        body: "Stage 1: Candidate answers are shuffled and masked (Candidate_A, Candidate_B). Stage 2: Every model acts as a blind reviewer, scoring all candidates 1–10 on Accuracy, Depth, and Practicality in JSON. Computes a live leaderboard and crowns the highest-rated answer.",
+        sub: "Best for: Benchmarking which model produces the best answer for a specific problem.",
+      },
+      red_team: {
+        title: "😈 Red-Team & Devil's Advocate",
+        tag: "Adversarial",
+        body: "Stage 1 (Thesis): The lead member proposes a complete solution. Stage 2 (Antithesis): Peer models act as Red-Team and Pragmatic critics—ruthlessly attacking hidden assumptions, security flaws, worst-case failure modes, and over-engineering. Stage 3: The Judge synthesizes a battle-tested verdict.",
+        sub: "Best for: Security audits, stress-testing an architecture before production, and uncovering blind spots.",
+      },
+    };
+
+    function showHoverTooltip(anchorEl, { title, tag, body, sub, placement }) {
+      if (currentTourStepIdx >= 0) return;
+      const tip = document.getElementById("hover-tooltip-card");
+      if (!tip || !anchorEl) return;
+
+      document.getElementById("hover-tooltip-title").textContent = title || "";
+      document.getElementById("hover-tooltip-tag").textContent = tag || "";
+      document.getElementById("hover-tooltip-body").textContent = body || "";
+      const subEl = document.getElementById("hover-tooltip-sub");
+      if (sub) {
+        subEl.textContent = sub;
+        subEl.classList.remove("hidden");
+      } else {
+        subEl.classList.add("hidden");
+      }
+
+      tip.classList.remove("hidden");
+      const rect = anchorEl.getBoundingClientRect();
+      const tipW = 320;
+      const tipH = tip.offsetHeight || 150;
+
+      let top = rect.bottom + 10;
+      let left = rect.left;
+
+      if (placement === "right") {
+        top = rect.top;
+        left = rect.right + 12;
+      } else if (placement === "bottom") {
+        top = rect.bottom + 10;
+        left = rect.left;
+      }
+
+      if (left + tipW > window.innerWidth - 12) {
+        left = Math.max(12, window.innerWidth - tipW - 12);
+      }
+      if (top + tipH > window.innerHeight - 12) {
+        top = Math.max(12, rect.top - tipH - 10);
+      }
+
+      tip.style.top = `${top}px`;
+      tip.style.left = `${left}px`;
+    }
+
+    function hideHoverTooltip() {
+      const tip = document.getElementById("hover-tooltip-card");
+      if (tip) tip.classList.add("hidden");
+    }
+
+    document.querySelectorAll(".algo-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedAlgo = btn.dataset.algo;
+        highlightSelectedAlgoButton();
+        savePreferences();
+      });
+      btn.addEventListener("mouseenter", () => {
+        const info = ALGO_DETAILED_INFO[btn.dataset.algo];
+        if (info) {
+          showHoverTooltip(btn, {
+            title: info.title,
+            tag: info.tag,
+            body: info.body,
+            sub: info.sub,
+            placement: "bottom",
+          });
+        }
+      });
+      btn.addEventListener("mouseleave", hideHoverTooltip);
+    });
+
+    function ensureStageSection(stageId, stageTitle) {
+      let el = document.getElementById(`stage-${stageId}`);
+      if (el) return el;
+
+      const container = document.getElementById("stages-container");
+      el = document.createElement("section");
+      el.id = `stage-${stageId}`;
+      el.className = "surface rounded-2xl p-5 space-y-3.5";
+      el.innerHTML = `
+        <div class="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+          <h2 class="text-sm font-medium text-zinc-200">${esc(stageTitle)}</h2>
+          <span id="stage-meta-${stageId}" class="text-[11px] text-zinc-500">Running...</span>
+        </div>
+        <div id="stage-grid-${stageId}" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5"></div>
+      `;
+      container.appendChild(el);
+      return el;
+    }
+
+    function upsertProviderCard(stageId, seatId, baseProviderId, providerName, model, effort, state, content, durationSec, errorMsg) {
+      const grid = document.getElementById(`stage-grid-${stageId}`);
+      if (!grid) return;
+
+      let card = document.getElementById(`card-${stageId}-${seatId}`);
+      const badgeClass = BADGE_STYLES[baseProviderId] || "border-white/10 bg-white/5 text-zinc-200";
+      const modelEffortTag = esc(effort ? `${model} • ${effort}` : model);
+
+      if (!card) {
+        card = document.createElement("div");
+        card.id = `card-${stageId}-${seatId}`;
+        grid.appendChild(card);
+      }
+
+      if (state === "thinking") {
+        card.className = "rounded-xl bg-black/40 border border-white/15 p-4 thinking-card flex flex-col justify-between min-h-[140px]";
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-white/[0.06] pb-2 gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-medium border ${badgeClass} truncate">
+              ${esc(providerName)}
+            </span>
+            <span class="text-[10px] text-zinc-500 font-mono shrink-0">${modelEffortTag}</span>
+          </div>
+          <div class="my-auto py-6 flex flex-col items-center justify-center text-zinc-400 gap-2">
+            <div class="w-4 h-4 border-2 border-zinc-300 border-t-transparent rounded-full animate-spin"></div>
+            <span class="text-xs">Generating response...</span>
+          </div>
+        `;
+      } else if (state === "done") {
+        card.className = "rounded-xl bg-black/35 border border-white/[0.07] p-4 flex flex-col justify-between";
+        const rendered = renderMarkdown(content);
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between border-b border-white/[0.06] pb-2 mb-2.5 gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded text-xs font-medium border ${badgeClass} truncate">
+                  ${esc(providerName)}
+                </span>
+                <span class="text-[10px] text-zinc-500 font-mono truncate">${modelEffortTag}</span>
+              </div>
+              <span class="text-[11px] text-emerald-400 font-mono shrink-0">✓ ${durationSec}s</span>
+            </div>
+            <div class="md-content text-sm text-zinc-200 max-h-[420px] overflow-y-auto pr-1">
+              ${rendered}
+            </div>
+          </div>
+        `;
+      } else {
+        card.className = "rounded-xl bg-red-950/20 border border-red-500/30 p-4";
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-red-900/30 pb-2 mb-2">
+            <span class="text-xs font-semibold text-red-300">${esc(providerName)}</span>
+            <span class="text-xs text-red-400">Error (${durationSec}s)</span>
+          </div>
+          <p class="text-xs text-red-300 font-mono whitespace-pre-wrap" style="overflow-wrap:anywhere">${esc(errorMsg || "No response received")}</p>
+        `;
+      }
+    }
+
+    function renderScoreboard(scoreboard) {
+      const stages = document.getElementById("stages-container");
+      const existing = document.getElementById("scoreboard-section");
+      if (existing) existing.remove();
+      const box = document.createElement("section");
+      box.id = "scoreboard-section";
+      box.className = "surface rounded-2xl p-5 border border-amber-500/30 space-y-3";
+      let rowsHtml = "";
+      (scoreboard.ranking || []).forEach((r, idx) => {
+        rowsHtml += `
+          <tr class="border-b border-white/[0.05]">
+            <td class="py-2 px-3 font-semibold text-amber-300">#${idx + 1}</td>
+            <td class="py-2 px-3 font-medium text-white">${esc(r.provider_name)}</td>
+            <td class="py-2 px-3 text-zinc-400 font-mono text-xs">${esc(r.anonymous_label)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-emerald-400">${esc(r.avg_score)} / 10</td>
+            <td class="py-2 px-3 text-right text-zinc-300">${esc(r.first_place_votes)}</td>
+          </tr>
+        `;
+      });
+      box.innerHTML = `
+        <h3 class="text-sm font-semibold text-amber-300">🏆 Blind Peer-Review Leaderboard</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="uppercase text-zinc-400 border-b border-white/[0.06]">
+              <tr>
+                <th class="py-2 px-3">Rank</th>
+                <th class="py-2 px-3">Debater</th>
+                <th class="py-2 px-3">ID</th>
+                <th class="py-2 px-3 text-right">Avg Score</th>
+                <th class="py-2 px-3 text-right">1st Votes</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+      stages.appendChild(box);
+    }
+
+    function buildMarkdownString() {
+      if (!lastResultData) return "";
+      let md = `# YAC Council Report\n\n**Prompt:** ${lastResultData.question}\n**Algorithm:** \`${lastResultData.algorithm}\` | **Duration:** ${lastResultData.total_duration_sec}s\n\n`;
+      (lastResultData.stages || []).forEach((st) => {
+        md += `## ${st.stage_title}\n\n`;
+        Object.values(st.responses || {}).forEach((r) => {
+          md += `### ${r.provider_name} (${r.model} • ${r.effort || ""} — ${r.duration_sec}s)\n\n${r.content || r.error}\n\n`;
+        });
+      });
+      md += `---\n\n## Supreme Verdict\n\n${lastResultData.final_decision}\n`;
+      return md;
+    }
+
+    function copyMarkdownReport() {
+      const md = buildMarkdownString();
+      if (!md) return;
+      navigator.clipboard.writeText(md);
+      const btn = document.getElementById("copy-md-btn");
+      if (btn) {
+        btn.textContent = "✓ Copied";
+        setTimeout(() => { btn.textContent = "Copy"; }, 2000);
+      }
+    }
+
+    function downloadMarkdownReport() {
+      const md = buildMarkdownString();
+      if (!md) return;
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `council-report-${Date.now()}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderVerdictBox(res) {
+      const verdictContainer = document.getElementById("verdict-container");
+      verdictContainer.classList.remove("hidden");
+
+      verdictContainer.innerHTML = `
+        <section class="surface rounded-2xl p-6 border border-white/[0.14] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-base">⚖️</span>
+              <h2 class="text-sm font-semibold text-zinc-100">Supreme Council Verdict</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="copy-md-btn" onclick="copyMarkdownReport()"
+                      class="text-xs px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 border border-white/[0.07] transition">
+                Copy
+              </button>
+              <button id="dl-md-btn" onclick="downloadMarkdownReport()"
+                      class="text-xs px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 border border-white/[0.07] transition">
+                .md
+              </button>
+              <span class="text-xs px-2.5 py-1 rounded-lg bg-white/[0.04] text-zinc-400 font-mono">
+                ${res.total_duration_sec}s
+              </span>
+            </div>
+          </div>
+          <div class="md-content text-sm text-zinc-200 leading-relaxed">
+            ${renderMarkdown(res.final_decision)}
+          </div>
+        </section>
+      `;
+    }
+
+    async function startCouncil() {
+      const question = document.getElementById("question-input").value.trim();
+      if (!question) {
+        alert("Please enter a question for the council.");
+        return;
+      }
+
+      const activeSeats = councilSeats.filter((s) => s.enabled);
+      if (activeSeats.length < 2) {
+        alert("Please select at least 2 active debaters.");
+        return;
+      }
+
+      const participantsPayload = activeSeats.map((s) => {
+        const pSpec = providersCatalog[s.providerId];
+        const effRoleIds = getEffectiveSeatRoleIds(s);
+        const roleTitles = effRoleIds.map((rid) => getRoleShortName(getRoleById(rid))).join(" + ");
+        return {
+          seat_id: s.seatId,
+          provider_id: s.providerId,
+          name: computeSeatDisplayName(s),
+          model: uiMode === "simple" ? pSpec.default_model : s.model,
+          effort: uiMode === "simple" ? pSpec.default_effort : s.effort,
+          role_id: effRoleIds[0] || "general",
+          role_title: roleTitles,
+          persona:
+            uiMode === "simple"
+              ? buildCombinedPromptForRoleIds(effRoleIds)
+              : s.persona || buildCombinedPromptForRoleIds(effRoleIds),
+        };
+      });
+
+      const judgeProvider =
+        uiMode === "simple"
+          ? activeSeats[0].seatId
+          : document.getElementById("judge-select").value || activeSeats[0].seatId;
+      const rounds =
+        uiMode === "simple" ? 2 : parseInt(document.getElementById("rounds-select").value || "2", 10);
+
+      const btn = document.getElementById("run-btn");
+      const statusBanner = document.getElementById("status-banner");
+      const stagesContainer = document.getElementById("stages-container");
+      const verdictContainer = document.getElementById("verdict-container");
+
+      btn.disabled = true;
+      btn.classList.add("opacity-50", "cursor-not-allowed");
+      document.getElementById("new-session-btn").classList.remove("hidden");
+      stagesContainer.innerHTML = "";
+      verdictContainer.classList.add("hidden");
+      verdictContainer.innerHTML = "";
+      statusBanner.innerHTML = `<span class="text-zinc-300">Querying models...</span>`;
+
+      try {
+        const response = await fetch("/api/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            template: selectedTemplateId,
+            algorithm: selectedAlgo,
+            participants: participantsPayload,
+            judge_provider: judgeProvider,
+            rounds,
+          }),
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+
+          for (const part of parts) {
+            const line = part.trim();
+            if (!line.startsWith("data: ")) continue;
+            const evt = JSON.parse(line.slice(6));
+
+            if (evt.type === "stage_start") {
+              ensureStageSection(evt.stage_id, evt.stage_title);
+              statusBanner.innerHTML = `<span class="text-zinc-300">${esc(evt.stage_title)}...</span>`;
+            } else if (evt.type === "provider_start") {
+              ensureStageSection(evt.stage_id, evt.stage_title);
+              upsertProviderCard(
+                evt.stage_id,
+                evt.provider_id,
+                evt.base_provider_id || evt.provider_id.split("_")[0],
+                evt.provider_name,
+                evt.model,
+                evt.effort,
+                "thinking"
+              );
+            } else if (evt.type === "provider_done") {
+              upsertProviderCard(
+                evt.stage_id,
+                evt.provider_id,
+                evt.base_provider_id || evt.provider_id.split("_")[0],
+                evt.provider_name,
+                evt.model,
+                evt.effort,
+                evt.ok ? "done" : "error",
+                evt.content,
+                evt.duration_sec,
+                evt.error
+              );
+              const meta = document.getElementById(`stage-meta-${evt.stage_id}`);
+              if (meta) meta.textContent = "Completed";
+            } else if (evt.type === "scoreboard") {
+              renderScoreboard(evt.scoreboard);
+            } else if (evt.type === "complete") {
+              const res = evt.result;
+              lastResultData = res;
+              if (res.id) {
+                localStorage.setItem("council_active_session_id", res.id);
+              }
+              renderVerdictBox(res);
+              refreshHistoryList();
+              statusBanner.innerHTML = `<span class="text-emerald-400">✓ Completed (${esc(res.total_duration_sec)}s)</span>`;
+            } else if (evt.type === "error") {
+              statusBanner.innerHTML = `<span class="text-red-400">Error: ${esc(evt.message)}</span>`;
+            }
+          }
+        }
+      } catch (err) {
+        statusBanner.innerHTML = `<span class="text-red-400">Error: ${esc(err.message)}</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50", "cursor-not-allowed");
+      }
+    }
+
+    loadProviders();
+  </script>
+</body>
+</html>
