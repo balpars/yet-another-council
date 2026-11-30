@@ -7,7 +7,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Claude_Code_%7C_Cursor-7c3aed.svg)](#-mcp-server-claude-code--cursor--windsurf)
 [![No API Keys Needed](https://img.shields.io/badge/API_Keys-Not_Required-10b981.svg)](#-why-yac)
 
-> **Yet another LLM council. This one runs on the AI CLIs you already have (no extra API keys) and comes with a real web UI.**
+> **Yet another LLM council. This one runs on the AI CLIs you already have and comes with a real web UI.**
 >
 > Put Claude, Gemini, GLM, Codex and local models in one room: they debate, review each other blindly or stress-test an idea, then a judge delivers the verdict. Five deliberation algorithms, drag-and-drop roles, live streaming, plus a REST API, an OpenAI-compatible endpoint and an MCP server.
 
