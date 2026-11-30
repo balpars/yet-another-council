@@ -1389,7 +1389,20 @@
           selectedJudge = "claude";
           selectedRounds = 2;
           rolesCatalog = JSON.parse(JSON.stringify(DEFAULT_ROLES));
+          // Simplify to one seat per provider, but keep the model/effort the user picked
+          // in Advanced mode (prefer an enabled seat when a provider had several).
+          const chosen = {};
+          [...councilSeats].sort((a, b) => Number(b.enabled) - Number(a.enabled)).forEach((s) => {
+            if (!chosen[s.providerId]) chosen[s.providerId] = { model: s.model, effort: s.effort };
+          });
           councilSeats = buildDefaultSeats();
+          councilSeats.forEach((s) => {
+            const c = chosen[s.providerId];
+            if (c) {
+              s.model = c.model || s.model;
+              s.effort = c.effort || s.effort;
+            }
+          });
           renderTemplateSelector();
         } else {
           const seenPids = new Set();
@@ -1402,8 +1415,9 @@
             const p = providersCatalog[s.providerId];
             if (p) {
               s.seatId = p.id;
-              s.model = p.default_model;
-              s.effort = p.default_effort;
+              // Keep the user's chosen model/effort; only fill in missing values.
+              s.model = s.model || p.default_model;
+              s.effort = s.effort || p.default_effort;
             }
             const rids = normalizeSeatRoles(s);
             if (rids.length > 1) {
@@ -2211,6 +2225,9 @@
                      onchange="toggleSeatEnabled('${seat.seatId}', this.checked)" />
               <span class="w-1.5 h-1.5 rounded-full ${seat.enabled && p.ready ? dotColor : needsLoginOnly ? "bg-amber-400" : "bg-zinc-600"}"></span>
               <span class="font-medium">${seatTitle}</span>
+              ${seat.model && seat.model !== p.default_model && !notInstalledCli
+                ? `<span class="text-[10px] font-mono text-zinc-400" title="Model chosen in Advanced mode">${esc(seat.model)}</span>`
+                : ""}
             </label>
             <div id="provider-role-badge-${seat.seatId}" class="flex items-center gap-1">
               ${notInstalledCli ? "" : badgesHtml}
@@ -2893,8 +2910,8 @@
           seat_id: s.seatId,
           provider_id: s.providerId,
           name: computeSeatDisplayName(s),
-          model: uiMode === "simple" ? pSpec.default_model : s.model,
-          effort: uiMode === "simple" ? pSpec.default_effort : s.effort,
+          model: s.model || pSpec.default_model,
+          effort: s.effort || pSpec.default_effort,
           role_id: effRoleIds[0] || "general",
           role_title: roleTitles,
           persona:
