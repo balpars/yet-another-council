@@ -1,7 +1,7 @@
 # 🏛️ YAC · Yet Another Council
 
 [![CI](https://github.com/balpars/yet-another-council/actions/workflows/ci.yml/badge.svg)](https://github.com/balpars/yet-another-council/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/balpars/yet-another-council/blob/main/LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB.svg)](https://www.python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-REST_%2B_SSE-009688.svg)](https://fastapi.tiangolo.com)
 [![MCP Server](https://img.shields.io/badge/MCP-Claude_Code_%7C_Cursor-7c3aed.svg)](#-mcp-server-claude-code--cursor--windsurf)
@@ -12,11 +12,11 @@
 > Put Claude, Gemini, GLM, Codex and local models in one room: they debate, review each other blindly or stress-test an idea, then a judge delivers the verdict. Five deliberation algorithms, drag-and-drop roles, live streaming, plus a REST API, an OpenAI-compatible endpoint and an MCP server.
 
 ```bash
-pipx install git+https://github.com/balpars/yet-another-council.git
+pipx install yet-another-council
 yac   # opens the web UI at http://127.0.0.1:8765
 ```
 
-![YAC demo: Claude, GPT-OSS (via agy) and GLM debate whether AI agents should merge their own PRs, then a judge delivers the verdict](docs/demo.gif)
+![YAC demo: Claude, GPT-OSS (via agy) and GLM debate whether AI agents should merge their own PRs, then a judge delivers the verdict](https://github.com/balpars/yet-another-council/raw/main/docs/demo.gif)
 
 ---
 
@@ -67,7 +67,7 @@ The name is honest: multi-LLM councils are a crowded idea, and some other good t
 
 ## ✨ Core Features
 
-![YAC: Claude, GPT-OSS and GLM take different positions on whether AI agents should merge their own PRs](docs/screenshot.png)
+![YAC: Claude, GPT-OSS and GLM take different positions on whether AI agents should merge their own PRs](https://github.com/balpars/yet-another-council/raw/main/docs/screenshot.png)
 
 ### 1. Auto-Discovery Onboarding & Interactive Spotlight Tour
 On first launch (or anytime via the `?` button), YAC scans your `PATH` for installed CLI tools, displays their readiness status, lets you optionally plug in external API keys (such as **DeepSeek API**, **OpenRouter**, **OpenAI**, **Groq**, or any custom OpenAI-compatible endpoint), and offers a 4-step **Interactive Spotlight Tour** that focuses on each area of the interface.
@@ -117,14 +117,16 @@ flowchart LR
 You need Python 3.11+ and at least one supported CLI installed and logged in (e.g. `claude`, `agy`, `zcode`, `codex`, or `ollama`).
 
 ```bash
-# Install the `yac` command
-pipx install git+https://github.com/balpars/yet-another-council.git
+# Install (pipx keeps it in its own environment; `pip install yet-another-council` works too)
+pipx install yet-another-council
 
 # Start the Web UI (opens http://127.0.0.1:8765 in your browser)
 yac
 ```
 
-From a clone instead: `pip install -e .` then `yac`, or `python main.py`.
+If another tool on your machine already uses the name `yac`, the same command is also installed as `yet-another-council`.
+
+Latest development version: `pipx install git+https://github.com/balpars/yet-another-council.git`. From a clone: `pip install -e .` then `yac`, or `python main.py`.
 
 ---
 
@@ -239,4 +241,4 @@ python -m unittest discover -s tests -v
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](https://github.com/balpars/yet-another-council/blob/main/LICENSE).

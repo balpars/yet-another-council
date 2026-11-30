@@ -282,6 +282,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="YAC (Yet Another Council) — multi-LLM debates on the AI CLIs you already have (no API keys needed)"
     )
+    from council import __version__
+
+    parser.add_argument("--version", action="version", version=f"YAC (Yet Another Council) {__version__}")
     parser.add_argument("question", nargs="?", help="Question or problem to ask the council")
     parser.add_argument(
         "-t",

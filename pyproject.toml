@@ -1,11 +1,30 @@
 [project]
 name = "yet-another-council"
-version = "1.3.0"
+dynamic = ["version"]
 description = "Yet Another Council (YAC): multi-LLM debates on the AI CLIs you already have. No API keys, real web UI, REST API and MCP server."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
-keywords = ["llm", "multi-agent", "debate", "consensus", "claude", "gemini", "glm", "mcp", "moe", "moa"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Alp" }]
+keywords = [
+    "llm", "multi-agent", "debate", "consensus", "llm-council", "mixture-of-agents",
+    "claude", "claude-code", "gemini", "glm", "codex", "ollama", "mcp",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development",
+]
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn>=0.32.0",
@@ -13,14 +32,28 @@ dependencies = [
     "rich>=13.9.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/balpars/yet-another-council"
+Repository = "https://github.com/balpars/yet-another-council"
+Issues = "https://github.com/balpars/yet-another-council/issues"
+
 [project.scripts]
 yac = "council.cli:main"
+# Same command under the full name, in case another tool already uses `yac`.
+yet-another-council = "council.cli:main"
 yac-web = "council.server:start"
 yac-mcp = "council.mcp_server:main"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "council/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["council"]
+
+[tool.hatch.build.targets.sdist]
+# Source + tests only; the README's GIF/screenshot are served from GitHub, not shipped.
+include = ["council", "tests", "README.md", "LICENSE", "pyproject.toml"]

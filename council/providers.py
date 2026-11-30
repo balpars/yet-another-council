@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Awaitable, Callable, Optional
 
+from council import __version__
 from council.history import list_custom_cli_paths, list_saved_api_providers
 
 ANSI_ESCAPE_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -910,7 +911,7 @@ def _call_http_api_sync(
             "Content-Type": "application/json",
             "x-api-key": api_key,
             "anthropic-version": "2023-06-01",
-            "User-Agent": "YAC/1.3",
+            "User-Agent": f"YAC/{__version__}",
         }
     else:
         url = (
@@ -933,7 +934,7 @@ def _call_http_api_sync(
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
-            "User-Agent": "YAC/1.3",
+            "User-Agent": f"YAC/{__version__}",
         }
 
     req = urllib.request.Request(

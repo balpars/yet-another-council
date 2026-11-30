@@ -3,6 +3,7 @@ import json
 import sys
 from typing import Any
 
+from council import __version__
 from council.algorithms import run_council
 from council.history import get_template, list_templates, save_session
 from council.providers import get_all_providers, get_installed_providers, is_provider_installed
@@ -198,7 +199,7 @@ async def run_mcp_stdio() -> None:
                         "capabilities": {"tools": {}},
                         "serverInfo": {
                             "name": "yac",
-                            "version": "1.3.0",
+                            "version": __version__,
                         },
                     },
                 }

@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from council import model_catalog
+from council import __version__, model_catalog
 from council.algorithms import run_council
 from council.history import (
     delete_api_provider,
@@ -51,7 +51,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     lifespan=lifespan,
     title="YAC (Yet Another Council) REST API",
-    version="1.3.0",
+    version=__version__,
     description="Multi-LLM council on your existing AI CLIs and APIs, with templates and parameterized deliberation.",
 )
 STATIC_DIR = Path(__file__).parent / "static"

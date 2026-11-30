@@ -22,6 +22,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
+from council import __version__
 from council.history import APP_DATA_DIR
 
 CACHE_FILE = APP_DATA_DIR / "models_cache.json"
@@ -95,7 +96,7 @@ def _fetch_http_models(base_url: str, api_key: str, api_format: str) -> list[dic
     for suffix in ("/chat/completions", "/messages"):
         if url.endswith(suffix):
             url = url[: -len(suffix)]
-    headers = {"User-Agent": "YAC/1.3"}
+    headers = {"User-Agent": f"YAC/{__version__}"}
     if api_format == "anthropic":
         headers.update({"x-api-key": api_key, "anthropic-version": "2023-06-01"})
     else:
