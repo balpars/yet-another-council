@@ -438,8 +438,8 @@ AUTH_ERROR_PATTERNS = (
 
 
 def clear_auth_cache(provider_id: Optional[str] = None) -> None:
-    if provider_id in (None, "glm"):
-        _zcode_probe.update(ts=0.0, result=None)
+    for key in [k for k in _live_tests if provider_id in (None, k[0])]:
+        _live_tests.pop(key, None)
     if provider_id:
         _AUTH_CACHE.pop(provider_id, None)
         _RUNTIME_INVALID_TOKENS.pop(provider_id, None)
@@ -479,77 +479,99 @@ def _check_claude_logged_in(binary_path: str) -> bool:
     return True
 
 
-def _check_gemini_agy_logged_in(binary_path: str) -> bool:
-    if any(os.environ.get(k, "").strip() for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY")):
-        return True
-    try:
-        res = subprocess.run(
-            [binary_path, "models"],
-            capture_output=True,
-            text=True,
-            timeout=5.0,
-        )
-        combined = f"{res.stdout}\n{res.stderr}".lower()
-        if any(pat in combined for pat in AUTH_ERROR_PATTERNS):
-            return False
-        return res.returncode == 0
-    except Exception:
-        # Status unknown: let the first call decide.
-        return True
-
-
-# zcode has no auth-status command and encrypts everything in its credentials file
-# (including the expiry). So we ask zcode itself with a tiny probe prompt:
-#   - expired login -> fails in ~3s with "project_token_login_failed" (no quota used)
-#   - valid login   -> one tiny request, so a success is cached for 6 hours
-# A login that expires within those 6 hours is still caught by the first real call.
-ZCODE_PROBE_OK_TTL_SEC = 6 * 3600
-ZCODE_PROBE_FAIL_TTL_SEC = 120
-_zcode_probe_lock = threading.Lock()
-_zcode_probe: dict = {"ts": 0.0, "result": None}
-
-
-def _probe_zcode(binary_path: str) -> Optional[bool]:
-    """True/False = zcode says logged in / not; None = couldn't tell (timeout, network)."""
-    try:
-        with tempfile.TemporaryDirectory(prefix="council_zcode_probe_") as tmp_cwd:
-            res = subprocess.run(
-                [binary_path, "-p", "Reply with exactly: OK", "--mode", "plan",
-                 "--disallowed-tools", "Bash Edit Write Read Glob Grep WebSearch WebFetch", "--no-color"],
-                capture_output=True,
-                text=True,
-                timeout=60,
-                cwd=tmp_cwd,
-            )
-    except Exception:
-        return None
-    combined = f"{res.stdout}\n{res.stderr}".lower()
-    if any(pat in combined for pat in AUTH_ERROR_PATTERNS):
-        return False
-    return True if res.returncode == 0 else None
-
-
-def _check_zcode_logged_in(binary_path: str) -> bool:
+def _zcode_login_file_exists() -> bool:
+    # zcode has no status command; only check that a login exists (contents are never read).
     if os.environ.get("ZAI_API_KEY", "").strip():
         return True
     home = Path.home()
-    has_login_file = any(
+    return any(
         c.is_file()
         for c in (
             home / ".zcode" / "cli-standalone" / ".zcode" / "v2" / "credentials.json",
             home / ".zcode" / "v2" / "credentials.json",
         )
     )
-    if not has_login_file:
-        return False
-    with _zcode_probe_lock:  # concurrent status checks share one probe
-        result, age = _zcode_probe["result"], time.time() - _zcode_probe["ts"]
-        ttl = ZCODE_PROBE_OK_TTL_SEC if result else ZCODE_PROBE_FAIL_TTL_SEC
-        if result is None or age >= ttl:
-            result = _probe_zcode(binary_path)
-            _zcode_probe.update(ts=time.time(), result=result)
-    # Unknown (e.g. offline): don't block the user; the first real call will tell.
-    return True if result is None else result
+
+
+# --- Live test ------------------------------------------------------------------
+# A tiny real prompt per installed CLI, so problems show up before a council starts
+# instead of after a multi-minute timeout. It answers what a status command can't:
+# expired server-side logins (zcode tokens last ~1h), exhausted credits / rate limits
+# (per model: agy's Gemini credits are separate from its GPT-OSS / Claude models),
+# and CLIs that hang. Results are cached per (provider, model).
+LIVE_TEST_PROMPT = "Reply with exactly: OK"
+LIVE_TEST_TIMEOUT_SEC = 45
+LIVE_TEST_OK_TTL_SEC = 20 * 60
+LIVE_TEST_FAIL_TTL_SEC = 120
+LIVE_TESTED_PROVIDERS = {"claude", "gemini", "glm", "codex"}  # ollama: a test would load the model; server check suffices
+_live_tests: dict[tuple[str, str], dict] = {}
+_live_test_locks: dict[tuple[str, str], threading.Lock] = {}
+_live_test_locks_guard = threading.Lock()
+
+
+def _live_tests_enabled() -> bool:
+    return os.environ.get("COUNCIL_DISABLE_LIVE_TEST", "").strip().lower() not in {"1", "true", "yes"}
+
+
+def _run_live_test(spec: "ProviderSpec", binary_path: str, model: str) -> dict:
+    # Cheapest effort setting: we only care whether the CLI answers at all.
+    # (agy ignores this when the model id already carries an effort, see _build_command.)
+    effort = "disabled" if spec.id == "glm" else "low"
+    started = time.monotonic()
+    try:
+        cmd = _build_command(spec.id, LIVE_TEST_PROMPT, model_override=model, effort_override=effort)
+        with tempfile.TemporaryDirectory(prefix=f"council_livetest_{spec.id}_") as tmp_cwd:
+            res = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=LIVE_TEST_TIMEOUT_SEC,
+                cwd=tmp_cwd,
+                env=_cli_env(spec.id, tmp_cwd, model, effort),
+            )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "not_responding",
+            "message": f"{spec.name} did not answer a test prompt within {LIVE_TEST_TIMEOUT_SEC}s.",
+        }
+    except Exception as exc:
+        return {"status": "error", "message": str(exc)[:300]}
+
+    stdout = _clean_output(res.stdout or "")
+    stderr = _clean_output(res.stderr or "")
+    lower = f"{stdout}\n{stderr}".lower()
+    looks_failed = res.returncode != 0 or not stdout
+    duration = round(time.monotonic() - started, 1)
+    if looks_failed and any(pat in lower for pat in AUTH_ERROR_PATTERNS):
+        return {"status": "login_required", "message": f"Login required — Run: {spec.login_command}", "duration": duration}
+    if looks_failed and any(pat in lower for pat in QUOTA_ERROR_PATTERNS):
+        return {"status": "quota_limited", "message": _friendly_cli_error(spec, stderr or stdout, res.returncode), "duration": duration}
+    if looks_failed:
+        return {"status": "error", "message": _friendly_cli_error(spec, stderr or stdout, res.returncode), "duration": duration}
+    return {"status": "ok", "message": "", "duration": duration}
+
+
+def live_test(provider_id: str, model: Optional[str] = None, force: bool = False) -> dict:
+    """status: ok | login_required | quota_limited | not_responding | error | skipped"""
+    spec = get_all_providers().get(provider_id)
+    if not _live_tests_enabled() or not spec or spec.kind != "cli" or provider_id not in LIVE_TESTED_PROVIDERS:
+        return {"status": "skipped", "message": ""}
+    binary_path = resolve_binary(spec.binary, provider_id=provider_id)
+    if not binary_path:
+        return {"status": "skipped", "message": ""}
+    model = model or spec.default_model
+    key = (provider_id, model)
+    with _live_test_locks_guard:
+        lock = _live_test_locks.setdefault(key, threading.Lock())
+    with lock:  # concurrent callers share one test
+        entry = _live_tests.get(key)
+        if entry and not force:
+            ttl = LIVE_TEST_OK_TTL_SEC if entry["status"] == "ok" else LIVE_TEST_FAIL_TTL_SEC
+            if time.time() - entry["ts"] < ttl:
+                return entry
+        entry = {**_run_live_test(spec, binary_path, model), "model": model, "ts": time.time()}
+        _live_tests[key] = entry
+        return entry
 
 
 def _check_codex_logged_in() -> bool:
@@ -585,9 +607,9 @@ def _is_cli_logged_in(provider_id: str, binary_path: str) -> bool:
     if provider_id == "claude":
         logged_in = _check_claude_logged_in(binary_path)
     elif provider_id == "gemini":
-        logged_in = _check_gemini_agy_logged_in(binary_path)
+        logged_in = True  # decided by the live test
     elif provider_id == "glm":
-        logged_in = _check_zcode_logged_in(binary_path)
+        logged_in = _zcode_login_file_exists()
     elif provider_id == "codex":
         logged_in = _check_codex_logged_in()
     elif provider_id == "ollama":
@@ -656,31 +678,44 @@ def check_provider_auth(provider_id: str) -> dict:
             "auth_message": f"Not installed ({custom_path or spec.binary} not found)",
         }
 
-    logged_in = _is_cli_logged_in(provider_id, binary_path)
-    if not logged_in:
-        return {
-            "binary_installed": True,
-            "logged_in": False,
-            "ready": False,
-            "auth_status": "login_required",
-            "binary_path": binary_path,
-            "custom_binary_path": custom_path,
-            "login_command": spec.login_command,
-            "install_command": spec.install_command,
-            "auth_message": f"Login required — Run: {spec.login_command}",
-        }
-
-    return {
+    base = {
         "binary_installed": True,
-        "logged_in": True,
-        "ready": True,
-        "auth_status": "ready",
         "binary_path": binary_path,
         "custom_binary_path": custom_path,
         "login_command": spec.login_command,
         "install_command": spec.install_command,
-        "auth_message": f"Ready ({binary_path})",
     }
+    login_required = {
+        **base,
+        "logged_in": False,
+        "ready": False,
+        "auth_status": "login_required",
+        "auth_message": f"Login required — Run: {spec.login_command}",
+    }
+    if not _is_cli_logged_in(provider_id, binary_path):
+        return login_required
+
+    # Tiny real prompt with the provider's default model (cached; see live_test).
+    test = live_test(provider_id)
+    status = test["status"]
+    if status == "login_required":
+        return login_required
+    if status == "not_responding":
+        return {**base, "logged_in": True, "ready": False, "auth_status": "not_responding", "auth_message": test["message"]}
+    if status == "quota_limited":
+        # Still selectable: limits are per model (e.g. agy's GPT-OSS works when Gemini credits are used up).
+        return {
+            **base,
+            "logged_in": True,
+            "ready": True,
+            "auth_status": "quota_limited",
+            "auth_message": f"{test['message']} (model: {test.get('model')})",
+            "live_test_model": test.get("model", ""),
+        }
+    message = f"Ready ({binary_path})"
+    if status == "error":
+        message = f"Ready, but the test prompt failed: {test['message']}"
+    return {**base, "logged_in": True, "ready": True, "auth_status": "ready", "auth_message": message}
 
 
 def check_all_providers_auth() -> dict[str, dict]:
@@ -775,7 +810,11 @@ def _build_command(
             "--model",
             model,
         ]
-        if effort and effort in {"low", "medium", "high", "xhigh", "max"}:
+        # agy model ids usually carry the effort ("gemini-4-neon-high", "gpt-oss-120b-medium"),
+        # and agy rejects a --effort that conflicts with it. Only pass --effort when it doesn't.
+        efforts = ("low", "medium", "high", "xhigh", "max")
+        model_has_effort = any(model.endswith(f"-{e}") for e in efforts)
+        if effort in efforts and not model_has_effort:
             cmd.extend(["--effort", effort])
         cmd.extend(["-p", prompt])
         return cmd
@@ -816,6 +855,35 @@ def _build_command(
         ]
 
     raise ValueError(f"Unknown provider: {base_provider_id}")
+
+
+def _cli_env(base_pid: str, tmp_cwd: str, model: str, effort: str) -> dict:
+    """Environment for running a provider CLI inside tmp_cwd (shared by real calls and live tests)."""
+    env = os.environ.copy()
+    env.pop("CLAUDECODE", None)
+    env.pop("CLAUDE_CODE_ENTRYPOINT", None)
+    if base_pid == "glm":
+        # zcode picks its model from a provider config file.
+        selection: dict = {"providerId": "account:zai-individual-coding-plan", "modelId": model}
+        if effort in {"enabled", "disabled"}:
+            selection["options"] = {"reasoningLevel": effort}
+        cfg_path = Path(tmp_cwd) / "provider_config.json"
+        cfg_path.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "config": {
+                        "providerOrder": [],
+                        "providerConfigRules": {"providerRules": []},
+                        "modelConfigRules": {"providerModelRules": [], "manualProviderModelRules": []},
+                        "defaultModelSelection": selection,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        env["ZCODE_PERSONAL_PROVIDER_CONFIG_FILE"] = str(cfg_path)
+    return env
 
 
 def _call_http_api_sync(
@@ -900,6 +968,12 @@ def _call_http_api_sync(
     return (msg.get("content") or "").strip()
 
 
+# Per-call limit. Later debate rounds send long prompts (every peer's answer), and some
+# CLIs (e.g. zcode with reasoning on) need well over 3 minutes for them.
+# Override with COUNCIL_TIMEOUT_SEC.
+DEFAULT_TIMEOUT_SEC = float(os.environ.get("COUNCIL_TIMEOUT_SEC") or 300)
+
+
 QUOTA_ERROR_PATTERNS = (
     "resource_exhausted",
     "code 429",
@@ -942,8 +1016,9 @@ async def ask_provider(
     seat_id: Optional[str] = None,
     display_name: Optional[str] = None,
     role_title: str = "",
-    timeout_sec: float = 180.0,
+    timeout_sec: Optional[float] = None,
 ) -> ModelResponse:
+    timeout_sec = timeout_sec or DEFAULT_TIMEOUT_SEC
     all_p = get_all_providers()
     base_pid = provider_id if provider_id in all_p else provider_id.split("__")[0]
     if base_pid not in all_p:
@@ -1049,6 +1124,39 @@ async def ask_provider(
             error=f"CLI '{spec.binary}' is not installed. Run in terminal: {cmd_hint}",
         )
 
+    if auth_info["logged_in"] and auth_info.get("auth_status") != "not_responding":
+        # Pre-flight with the seat's own model, so a dead login, used-up credits or a hanging
+        # CLI fails in seconds here instead of after the full timeout below.
+        test = await asyncio.to_thread(live_test, base_pid, effective_model)
+        if test["status"] in {"login_required", "quota_limited", "not_responding"}:
+            if test["status"] == "login_required":
+                mark_provider_token_invalid(base_pid, test["message"][:120])
+            return ModelResponse(
+                provider_id=effective_seat_id,
+                provider_name=effective_name,
+                base_provider_id=base_pid,
+                role_title=role_title,
+                model=effective_model,
+                effort=effective_effort,
+                content="",
+                duration_sec=0.0,
+                ok=False,
+                error=f"⚠️ {test['message']}",
+            )
+    if auth_info.get("auth_status") == "not_responding":
+        return ModelResponse(
+            provider_id=effective_seat_id,
+            provider_name=effective_name,
+            base_provider_id=base_pid,
+            role_title=role_title,
+            model=effective_model,
+            effort=effective_effort,
+            content="",
+            duration_sec=0.0,
+            ok=False,
+            error=f"⚠️ {auth_info['auth_message']}",
+        )
+
     if not auth_info["logged_in"]:
         return ModelResponse(
             provider_id=effective_seat_id,
@@ -1088,39 +1196,9 @@ async def ask_provider(
             error=str(exc),
         )
 
-    env = os.environ.copy()
-    env.pop("CLAUDECODE", None)
-    env.pop("CLAUDE_CODE_ENTRYPOINT", None)
-
     try:
         with tempfile.TemporaryDirectory(prefix=f"council_{effective_seat_id}_") as tmp_cwd:
-            if base_pid == "glm":
-                selection: dict = {
-                    "providerId": "account:zai-individual-coding-plan",
-                    "modelId": effective_model,
-                }
-                if effective_effort in {"enabled", "disabled"}:
-                    selection["options"] = {"reasoningLevel": effective_effort}
-                tmp_cfg_path = Path(tmp_cwd) / "provider_config.json"
-                tmp_cfg_path.write_text(
-                    json.dumps(
-                        {
-                            "schemaVersion": 1,
-                            "config": {
-                                "providerOrder": [],
-                                "providerConfigRules": {"providerRules": []},
-                                "modelConfigRules": {
-                                    "providerModelRules": [],
-                                    "manualProviderModelRules": [],
-                                },
-                                "defaultModelSelection": selection,
-                            },
-                        }
-                    ),
-                    encoding="utf-8",
-                )
-                env["ZCODE_PERSONAL_PROVIDER_CONFIG_FILE"] = str(tmp_cfg_path)
-
+            env = _cli_env(base_pid, tmp_cwd, effective_model, effective_effort)
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,

@@ -307,6 +307,7 @@ async def get_providers(refresh: bool = False):
             "login_command": auth_info["login_command"],
             "install_command": auth_info["install_command"],
             "auth_message": auth_info["auth_message"],
+            "live_test_model": auth_info.get("live_test_model", ""),
             "has_key": bool(api_key),
             "masked_key": _mask_key(api_key),
             "is_custom_api": pid in saved_apis and pid not in PROVIDERS,

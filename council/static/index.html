@@ -1885,7 +1885,11 @@
           const needsLoginOnly = p.kind === "cli" && p.binary_installed && !p.logged_in;
           const cmd = needsLoginOnly ? p.login_command : "";
           let badge = "";
-          if (p.ready) {
+          if (p.auth_status === "quota_limited") {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono" title="${esc(p.auth_message)}">⏳ Usage Limit</span>`;
+          } else if (p.auth_status === "not_responding") {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-500/15 text-red-300 border border-red-500/30 font-mono" title="${esc(p.auth_message)}">⚠️ Not Responding</span>`;
+          } else if (p.ready) {
             badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono">✓ Ready</span>`;
           } else if (needsLoginOnly) {
             badge = `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">⚠️ Login Required</span>`;
@@ -2204,6 +2208,12 @@
              </button>`
           : notInstalledCli
           ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-500 bg-white/[0.02]">Not Installed</span>`
+          : p.auth_status === "quota_limited" && (!seat.model || seat.model === p.live_test_model)
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                   title="${esc(p.auth_message)}. Pick another model in Advanced mode or try later.">⏳ Usage Limit</span>`
+          : p.auth_status === "not_responding"
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-red-500/15 text-red-300 border border-red-500/30"
+                   title="${esc(p.auth_message)}">⚠️ Not Responding</span>`
           : "";
 
         const dropHintHtml = `<span class="drop-target-hint hidden items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">+ Drop role</span>`;

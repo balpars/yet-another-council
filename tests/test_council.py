@@ -5,6 +5,8 @@ import unittest
 
 # Keep tests away from the user's real ~/.yac database (must run before council imports).
 os.environ["COUNCIL_DATA_DIR"] = tempfile.mkdtemp(prefix="council_test_")
+# Never send real prompts to the user's CLIs from the suite (live tests are mocked where tested).
+os.environ["COUNCIL_DISABLE_LIVE_TEST"] = "1"
 
 from council.history import (
     delete_api_provider,
@@ -239,49 +241,63 @@ class TestModelCatalog(unittest.TestCase):
         self.assertEqual(self.mc.get_cached_models("gemini"), live)
 
 
-class TestZcodeProbe(unittest.TestCase):
+class TestLiveTest(unittest.TestCase):
+    """The pre-flight 'mini test' each CLI gets, with subprocess mocked."""
+
     def setUp(self):
-        clear_auth_cache("glm")
+        clear_auth_cache()
 
     def tearDown(self):
-        clear_auth_cache("glm")
+        clear_auth_cache()
 
-    def _check(self, run_result, has_file=True):
+    def _live(self, run_result, model=None, calls=1):
         from unittest import mock
 
         import council.providers as prov
 
-        with mock.patch.object(prov.Path, "is_file", return_value=has_file), mock.patch.object(
-            prov.subprocess, "run", return_value=run_result
-        ) as run:
-            first = prov._check_zcode_logged_in("/bin/zcode")
-            second = prov._check_zcode_logged_in("/bin/zcode")
-        return first, second, run.call_count
+        side = run_result if isinstance(run_result, Exception) else None
+        with mock.patch.dict(os.environ, {"COUNCIL_DISABLE_LIVE_TEST": "0"}), mock.patch.object(
+            prov, "resolve_binary", return_value="/bin/fake"
+        ), mock.patch.object(prov.subprocess, "run", side_effect=side, return_value=run_result) as run:
+            results = [prov.live_test("glm", model) for _ in range(calls)]
+        return results, run.call_count
 
-    def test_expired_login_detected_and_cached(self):
+    def test_ok_is_cached(self):
         from unittest import mock
 
-        expired = mock.Mock(returncode=1, stdout="", stderr="{ code: 'project_token_login_failed' }")
-        first, second, calls = self._check(expired)
-        self.assertFalse(first)
-        self.assertFalse(second)
-        self.assertEqual(calls, 1)  # second check served from cache
-
-    def test_valid_login_probed_once(self):
-        from unittest import mock
-
-        ok = mock.Mock(returncode=0, stdout="OK", stderr="")
-        first, second, calls = self._check(ok)
-        self.assertTrue(first)
-        self.assertTrue(second)
+        (first, second), calls = self._live(mock.Mock(returncode=0, stdout="OK", stderr=""), calls=2)
+        self.assertEqual(first["status"], "ok")
+        self.assertEqual(second["status"], "ok")
         self.assertEqual(calls, 1)
 
-    def test_no_login_file_skips_probe(self):
+    def test_expired_login(self):
         from unittest import mock
 
-        first, _, calls = self._check(mock.Mock(), has_file=False)
-        self.assertFalse(first)
-        self.assertEqual(calls, 0)
+        (res,), _ = self._live(mock.Mock(returncode=1, stdout="", stderr="{ code: 'project_token_login_failed' }"))
+        self.assertEqual(res["status"], "login_required")
+        self.assertIn("zcode login zai", res["message"])
+
+    def test_quota_is_reported_per_model(self):
+        from unittest import mock
+
+        quota = mock.Mock(returncode=1, stdout="", stderr="error: Your AI credits balance is too low. RESOURCE_EXHAUSTED (code 429)")
+        (res,), _ = self._live(quota, model="model-a")
+        self.assertEqual(res["status"], "quota_limited")
+        self.assertEqual(res["model"], "model-a")
+        (other,), calls = self._live(mock.Mock(returncode=0, stdout="OK", stderr=""), model="model-b")
+        self.assertEqual(other["status"], "ok")  # a different model is tested separately
+        self.assertEqual(calls, 1)
+
+    def test_hanging_cli_is_not_responding(self):
+        import subprocess
+
+        (res,), _ = self._live(subprocess.TimeoutExpired(cmd="zcode", timeout=45))
+        self.assertEqual(res["status"], "not_responding")
+
+    def test_disabled_by_env(self):
+        import council.providers as prov
+
+        self.assertEqual(prov.live_test("glm")["status"], "skipped")
 
 
 class TestFriendlyCliErrors(unittest.TestCase):
@@ -309,3 +325,14 @@ class TestFriendlyCliErrors(unittest.TestCase):
         self.assertIn("plan", cmd)
         self.assertNotIn("--disable-slash-commands", cmd)
         self.assertFalse(cmd[-1].startswith("/"))  # prompt can't be read as a slash command
+
+    def test_gemini_effort_not_sent_when_model_carries_one(self):
+        from unittest import mock
+
+        import council.providers as prov
+
+        with mock.patch.object(prov, "resolve_binary", return_value="/bin/agy"):
+            with_suffix = prov._build_command("gemini", "q", model_override="gemini-4-neon-high", effort_override="low")
+            without = prov._build_command("gemini", "q", model_override="gemini-pro-orchestrator", effort_override="low")
+        self.assertNotIn("--effort", with_suffix)  # agy rejects conflicting efforts
+        self.assertIn("--effort", without)
