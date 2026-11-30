@@ -16,7 +16,7 @@ pipx install git+https://github.com/balpars/yet-another-council.git
 yac   # opens the web UI at http://127.0.0.1:8765
 ```
 
-![YAC: Claude, Gemini and GLM answering the same question in their assigned roles](docs/screenshot.png)
+![YAC demo: Claude, GPT-OSS (via agy) and GLM debate whether AI agents should merge their own PRs, then a judge delivers the verdict](docs/demo.gif)
 
 ---
 
@@ -66,6 +66,8 @@ The name is honest: multi-LLM councils are a crowded idea, and some other good t
 ---
 
 ## ✨ Core Features
+
+![YAC: Claude, GPT-OSS and GLM take different positions on whether AI agents should merge their own PRs](docs/screenshot.png)
 
 ### 1. Auto-Discovery Onboarding & Interactive Spotlight Tour
 On first launch (or anytime via the `?` button), YAC scans your `PATH` for installed CLI tools, displays their readiness status, lets you optionally plug in external API keys (such as **DeepSeek API**, **OpenRouter**, **OpenAI**, **Groq**, or any custom OpenAI-compatible endpoint), and offers a 4-step **Interactive Spotlight Tour** that focuses on each area of the interface.
