@@ -1,5 +1,6 @@
 # 🏛️ YAC · Yet Another Council
 
+[![CI](https://github.com/balpars/yet-another-council/actions/workflows/ci.yml/badge.svg)](https://github.com/balpars/yet-another-council/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB.svg)](https://www.python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-REST_%2B_SSE-009688.svg)](https://fastapi.tiangolo.com)
@@ -10,7 +11,12 @@
 >
 > Put Claude, Gemini, GLM, Codex and local models in one room: they debate, review each other blindly or stress-test an idea, then a judge delivers the verdict. Five deliberation algorithms, drag-and-drop roles, live streaming, plus a REST API, an OpenAI-compatible endpoint and an MCP server.
 
-![YAC Web UI](docs/screenshot.png)
+```bash
+pipx install git+https://github.com/balpars/yet-another-council.git
+yac   # opens the web UI at http://127.0.0.1:8765
+```
+
+![YAC: Claude, Gemini and GLM answering the same question in their assigned roles](docs/screenshot.png)
 
 ---
 
