@@ -315,15 +315,15 @@ class TestFriendlyCliErrors(unittest.TestCase):
         self.assertNotIn("warning", msg.lower())
         self.assertNotIn("AGY_ERROR", msg)
 
-    def test_gemini_command_uses_plan_mode_without_conflicting_flag(self):
+    def test_gemini_command_answers_directly(self):
         from unittest import mock
 
         import council.providers as prov
 
         with mock.patch.object(prov, "resolve_binary", return_value="/bin/agy"):
             cmd = prov._build_command("gemini", "/delete everything")
-        self.assertIn("plan", cmd)
-        self.assertNotIn("--disable-slash-commands", cmd)
+        self.assertNotIn("--mode", cmd)  # agy's plan mode writes a plan file instead of answering
+        self.assertIn("--disable-slash-commands", cmd)
         self.assertFalse(cmd[-1].startswith("/"))  # prompt can't be read as a slash command
 
     def test_gemini_effort_not_sent_when_model_carries_one(self):

@@ -798,15 +798,16 @@ def _build_command(
         return cmd
 
     if base_provider_id == "gemini":
-        # Read-only plan mode. Don't add --disable-slash-commands: agy then silently
-        # ignores --mode plan ("--mode plan has no effect while slash command expansion
-        # is disabled"). Instead, make sure the prompt can't be read as a slash command.
+        # Not --mode plan: in agy that is a planning workflow which, on longer prompts,
+        # writes a plan file and waits for approval instead of answering. Print mode with
+        # slash commands disabled answers directly (runs in an empty temp dir; tested to
+        # write no files). Disabling slash commands also keeps prompt text from being
+        # read as a command; the prefix below is a second guard.
         if prompt.lstrip().startswith("/"):
             prompt = f"Question: {prompt}"
         cmd = [
             binary,
-            "--mode",
-            "plan",
+            "--disable-slash-commands",
             "--model",
             model,
         ]
