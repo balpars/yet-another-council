@@ -969,6 +969,15 @@ def _call_http_api_sync(
     return (msg.get("content") or "").strip()
 
 
+# Framing sent to every council member. Several providers are coding agents (agy, zcode,
+# codex) that like to plan, use tools or ask for approval; a debate needs a direct answer.
+COUNCIL_MEMBER_INSTRUCTIONS = (
+    "You are a member of an LLM debate council. Answer directly and completely in this "
+    "single response. Do not ask for confirmation or clarification, do not write plans or "
+    "files, and do not use tools; just give your answer."
+)
+
+
 # Per-call limit. Later debate rounds send long prompts (every peer's answer), and some
 # CLIs (e.g. zcode with reasoning on) need well over 3 minutes for them.
 # Override with COUNCIL_TIMEOUT_SEC.
@@ -1067,7 +1076,7 @@ async def ask_provider(
                 effective_model,
                 effective_effort,
                 prompt,
-                system_role,
+                f"{COUNCIL_MEMBER_INSTRUCTIONS}\n\n{system_role}" if system_role else COUNCIL_MEMBER_INSTRUCTIONS,
                 timeout_sec,
             )
             elapsed = round(time.monotonic() - start_time, 2)
@@ -1172,9 +1181,10 @@ async def ask_provider(
             error=f"⚠️ {spec.name} is not logged in. Run in terminal: {spec.login_command}",
         )
 
-    full_prompt = prompt
+    full_prompt = f"[Council Instructions: {COUNCIL_MEMBER_INSTRUCTIONS}]\n"
     if system_role:
-        full_prompt = f"[System Role / Persona: {system_role}]\n\n{prompt}"
+        full_prompt += f"[System Role / Persona: {system_role}]\n"
+    full_prompt += f"\n{prompt}"
 
     try:
         cmd = _build_command(
