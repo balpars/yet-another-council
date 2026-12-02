@@ -6,6 +6,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-REST_%2B_SSE-009688.svg)](https://fastapi.tiangolo.com)
 [![MCP Server](https://img.shields.io/badge/MCP-Claude_Code_%7C_Cursor-7c3aed.svg)](#-mcp-server-claude-code--cursor--windsurf)
 [![PyPI](https://img.shields.io/pypi/v/yet-another-council.svg)](https://pypi.org/project/yet-another-council/)
+[![API keys: not needed](https://img.shields.io/badge/API_keys-not_needed-10b981.svg)](#-why-yac)
 
 > **Yet another LLM council. This one runs on the AI CLIs you already have and comes with a real web UI.**
 >
