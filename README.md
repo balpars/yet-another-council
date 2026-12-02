@@ -41,27 +41,32 @@ Model lists are fetched automatically (at most once a day) wherever the provider
 
 **YAC** auto-detects installed CLIs on your machine, orchestrates them **in parallel** using Python `asyncio`, and streams every round of deliberation live to a calm, minimalist Web UI or Rich terminal interface.
 
-### Feature Comparison
+### How YAC compares
 
-| Feature | `karpathy/llm-council` | `togethercomputer/MoA` | **🏛️ YAC** |
-| :--- | :---: | :---: | :---: |
-| **Works with your existing CLI subscriptions (no API keys needed)** | ❌ | ❌ | ✅ (`claude`, `agy`, `zcode`, `codex`) |
-| **Local Models (`ollama`) + External APIs (`DeepSeek`, etc.)** | ❌ | ⚠️ Partial | ✅ Hybrid CLI + REST API |
-| **Deliberation Topologies** | 1 (3-Stage) | 1 (MoA) | **5** (`debate`, `karpathy`, `moa`, `blind_vote`, `red_team`) |
-| **Drag-and-Drop Specialist Roles & Role Stacking** | ❌ | ❌ | ✅ Single role in Simple, stackable in Advanced |
-| **Multi-Seat Cloning (Same/Different Models in Different Roles)** | ❌ | ❌ | ✅ e.g. `Claude #1 [Architect]` vs `Claude #2 [Devil's Advocate]` |
-| **Per-Seat Model & Reasoning Effort Selection** | ❌ | ❌ | ✅ (`low`, `medium`, `high`, `xhigh`, `max`) |
-| **Reusable Templates + Outbound REST API (`/api/v1/ask`)** | ❌ | ❌ | ✅ + OpenAI-compatible `/v1/chat/completions` |
-| **Native MCP Server (`yac-mcp`)** | ❌ | ❌ | ✅ Plug into Claude Code, Cursor, Windsurf |
+Multi-LLM councils are a crowded idea, and that's a good thing: each of these projects does something well that YAC doesn't. Pick the one that fits how you work.
 
-### Yes, there are other councils
+| Project | Runs on | Where you use it |
+| :--- | :--- | :--- |
+| [karpathy/llm-council](https://github.com/karpathy/llm-council) | OpenRouter API key | Local web app |
+| [togethercomputer/MoA](https://github.com/togethercomputer/MoA) | Together AI API key | Python scripts and CLI demo |
+| [consult-llm](https://github.com/raine/consult-llm) | APIs or local CLIs | Inside your coding agent (skills) |
+| [deliberation](https://github.com/antonbabenko/deliberation) | API keys and CLI logins | MCP server, Claude Code plugin |
+| [mooting](https://github.com/jyunming/mooting) | CLI subscriptions | Terminal UI, Telegram |
+| [conclave](https://github.com/0xDarkMatter/conclave) | CLI or API, per provider | Terminal (TUI) |
+| **YAC** | CLI subscriptions, optional APIs | Web app, terminal, REST, MCP |
 
-The name is honest: multi-LLM councils are a crowded idea, and some other good tools also use your CLI subscriptions:
+**What they do that YAC doesn't:**
 
-- [`consult-llm`](https://github.com/raine/consult-llm) and [`deliberation`](https://github.com/antonbabenko/deliberation) live **inside your coding agent** (skills / MCP / plugins) and are great for a quick second opinion while coding.
-- [`mooting`](https://github.com/jyunming/mooting) and [`conclave`](https://github.com/0xDarkMatter/conclave) are **terminal-first** councils.
+- **karpathy/llm-council** is the original three-stage design (first opinions, anonymous peer ranking, chairman) that YAC's `karpathy` mode follows, and one OpenRouter key reaches a very wide range of models.
+- **MoA** is backed by a paper and benchmarks (65.1% on AlpacaEval 2.0 using only open-source models) and supports several aggregation layers. YAC's `moa` mode is a single layer of proposers plus one aggregator, and YAC has no benchmark results.
+- **consult-llm** lives inside your coding agent, can send your git diff as context, keeps multi-turn threads, and has a live monitor TUI.
+- **deliberation** has the agent record its own verdict before it sees the panel, runs multiple rounds until the reviewers converge, shows a disagreement matrix, and draws each run on a local timeline dashboard.
+- **mooting** lets agents talk to each other through MCP tools and file proposals, and a human signs off every decision (enforced in code). It supports GitHub Copilot and can move the meeting to Telegram.
+- **conclave** gives every model one query syntax, mixes CLI and API seats in one panel, prints the real cost of API calls, and has a response cache and budget caps.
 
-**YAC is the standalone app:** a web UI where you watch every round stream in, pick from five deliberation algorithms, assign roles by drag-and-drop, and keep a searchable history. The same councils are available from the terminal, a REST / OpenAI-compatible API, and MCP.
+**Where YAC fits:** it's the standalone app. You watch every round stream into a web UI, choose between five deliberation algorithms (debate, Karpathy council, mixture of agents, blind vote, red team), assign roles by drag-and-drop, and keep a history of past councils. A tiny pre-flight prompt to each CLI catches expired logins and used-up credits before a council starts. The same councils are available from the terminal, a REST / OpenAI-compatible API, and MCP.
+
+**Not in YAC (yet):** code or diff context, follow-up questions in the same thread, a human sign-off step, cost tracking for API seats, multi-layer MoA, benchmarks, and GitHub Copilot, Grok or Perplexity seats. Contributions welcome.
 
 ---
 
