@@ -1,7 +1,7 @@
 [project]
 name = "yet-another-council"
 dynamic = ["version"]
-description = "Yet Another Council (YAC): multi-LLM debates on the AI CLIs you already have. No API keys, real web UI, REST API and MCP server."
+description = "Yet Another Council (YAC): multi-LLM debates on the AI CLIs you already have, with a real web UI, REST API and MCP server."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

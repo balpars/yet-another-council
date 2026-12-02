@@ -280,7 +280,7 @@ def _print_history() -> None:
 def main() -> None:
     all_p = get_all_providers()
     parser = argparse.ArgumentParser(
-        description="YAC (Yet Another Council) — multi-LLM debates on the AI CLIs you already have (no API keys needed)"
+        description="YAC (Yet Another Council) — multi-LLM debates on the AI CLIs you already have"
     )
     from council import __version__
 

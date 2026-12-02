@@ -494,8 +494,9 @@ async def api_delete_template(template_id: str):
 
 @app.get("/api/history")
 @app.get("/api/v1/history")
-async def api_list_history():
-    return list_sessions(limit=100)
+async def api_list_history(q: Optional[str] = None, limit: int = 100):
+    """Saved sessions, newest first. `q` searches questions, answers and verdicts."""
+    return await asyncio.to_thread(list_sessions, max(1, min(limit, 500)), q)
 
 
 @app.get("/api/history/{session_id}")

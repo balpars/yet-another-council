@@ -336,3 +336,56 @@ class TestFriendlyCliErrors(unittest.TestCase):
             without = prov._build_command("gemini", "q", model_override="gemini-pro-orchestrator", effort_override="low")
         self.assertNotIn("--effort", with_suffix)  # agy rejects conflicting efforts
         self.assertIn("--effort", without)
+
+
+class TestHistorySearch(unittest.TestCase):
+    def setUp(self):
+        from council.history import delete_session, save_session
+
+        self.delete = delete_session
+        self.ids = []
+        for sid, question, answer, verdict in [
+            ("search_t1", "Postgres or MongoDB for an MVP?", "Pick PostgreSQL for relational billing data.", "Use Postgres."),
+            ("search_t2", "Should agents merge their own PRs?", "Only behind branch protection and CI.", "Not by default; gate by risk tier."),
+        ]:
+            save_session({
+                "id": sid, "question": question, "algorithm": "debate", "judge_provider": "Claude",
+                "active_providers": ["Claude", "GLM-5.3"], "total_duration_sec": 1.0,
+                "stages": [{"stage_id": "round_1", "responses": {"glm": {"provider_name": "GLM-5.3", "content": answer, "ok": True}}}],
+                "final_decision": verdict,
+            })
+            self.ids.append(sid)
+
+    def tearDown(self):
+        for sid in self.ids:
+            self.delete(sid)
+
+    def _search(self, q):
+        from council.history import list_sessions
+
+        return {r["id"]: r for r in list_sessions(query=q) if r["id"] in self.ids}
+
+    def test_matches_question_case_insensitive(self):
+        res = self._search("mongodb")
+        self.assertEqual(list(res), ["search_t1"])
+        self.assertEqual(res["search_t1"]["match"]["where"], "Question")
+
+    def test_matches_inside_an_answer(self):
+        res = self._search("branch protection")
+        self.assertEqual(list(res), ["search_t2"])
+        self.assertEqual(res["search_t2"]["match"]["where"], "GLM-5.3")
+        self.assertIn("branch protection", res["search_t2"]["match"]["snippet"])
+
+    def test_matches_the_verdict(self):
+        self.assertEqual(self._search("risk tier")["search_t2"]["match"]["where"], "Verdict")
+
+    def test_json_keys_and_misses_do_not_match(self):
+        self.assertEqual(self._search("content"), {})  # a JSON key, not text
+        self.assertEqual(self._search("kubernetes"), {})
+
+    def test_no_query_lists_everything(self):
+        from council.history import list_sessions
+
+        ids = {r["id"] for r in list_sessions()}
+        self.assertTrue(set(self.ids) <= ids)
+        self.assertNotIn("match", next(r for r in list_sessions() if r["id"] == "search_t1"))

@@ -348,8 +348,11 @@
 
     <!-- Persistent History Drawer (Hidden until clicked) -->
     <section id="history-drawer" class="hidden surface rounded-2xl p-4 mt-4 space-y-3">
-      <div class="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
         <h2 class="text-xs font-medium text-zinc-300">Saved Sessions</h2>
+        <input id="history-search" type="search" autocomplete="off" oninput="onHistorySearchInput()"
+               placeholder="Search questions, answers and verdicts…" aria-label="Search saved sessions"
+               class="flex-1 min-w-[180px] max-w-sm px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-white/30" />
         <button type="button" id="history-close-btn" onclick="toggleHistoryModal()" class="text-xs text-zinc-400 hover:text-white">Close ✕</button>
       </div>
       <div id="history-list" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
@@ -525,7 +528,7 @@
             <h2 class="text-base font-semibold text-zinc-100">Welcome to YAC</h2>
           </div>
           <p class="text-xs text-zinc-400 leading-relaxed">
-            Run parallel multi-agent debates, blind peer reviews, and red-team stress tests on the AI CLIs you already have. No API keys needed; API providers are optional.
+            Run parallel multi-agent debates, blind peer reviews, and red-team stress tests on the AI CLIs you already have. API providers are optional.
           </p>
         </div>
         <button type="button" onclick="closeOnboardingModal()" class="text-xs text-zinc-500 hover:text-zinc-200">✕</button>
@@ -2501,14 +2504,33 @@
       renderJudgeSelect();
     }
 
+    let historySearchTimer = null;
+    function onHistorySearchInput() {
+      clearTimeout(historySearchTimer);
+      historySearchTimer = setTimeout(refreshHistoryList, 250);
+    }
+
+    // Escaped text with the first case-insensitive match wrapped in <mark>.
+    function highlightMatch(text, query) {
+      const t = String(text ?? "");
+      const i = query ? t.toLowerCase().indexOf(query.toLowerCase()) : -1;
+      if (i < 0) return esc(t);
+      return esc(t.slice(0, i)) +
+        `<mark class="bg-amber-400/30 text-amber-100 rounded px-0.5">${esc(t.slice(i, i + query.length))}</mark>` +
+        esc(t.slice(i + query.length));
+    }
+
     async function refreshHistoryList() {
       try {
-        const res = await fetch("/api/history");
+        const q = (document.getElementById("history-search")?.value || "").trim();
+        const res = await fetch(q ? `/api/history?q=${encodeURIComponent(q)}` : "/api/history");
         const items = await res.json();
-        document.getElementById("history-count-badge").textContent = items.length;
+        if (!q) document.getElementById("history-count-badge").textContent = items.length;
         const listEl = document.getElementById("history-list");
         if (!items.length) {
-          listEl.innerHTML = `<div class="text-xs text-zinc-500 col-span-3">No saved sessions yet.</div>`;
+          listEl.innerHTML = q
+            ? `<div class="text-xs text-zinc-500 col-span-3">No sessions mention “${esc(q)}”.</div>`
+            : `<div class="text-xs text-zinc-500 col-span-3">No saved sessions yet.</div>`;
           return;
         }
         listEl.innerHTML = items
@@ -2520,7 +2542,10 @@
                 <span class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 font-mono">${esc(item.algorithm)}</span>
                 <span>${esc(item.total_duration_sec)}s</span>
               </div>
-              <p class="text-xs text-white font-medium line-clamp-2">${esc(item.question)}</p>
+              <p class="text-xs text-white font-medium line-clamp-2">${highlightMatch(item.question, q)}</p>
+              ${item.match && item.match.where !== "Question"
+                ? `<p class="text-[11px] text-zinc-400 line-clamp-3"><span class="text-zinc-500">${esc(item.match.where)}:</span> ${highlightMatch(item.match.snippet, q)}</p>`
+                : ""}
             </div>
             <div class="flex items-center justify-between pt-1 border-t border-white/[0.05] text-[11px] text-zinc-500">
               <span class="truncate max-w-[180px]">${esc((item.active_providers || []).join(", "))}</span>

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import sqlite3
 import time
@@ -242,20 +243,50 @@ def save_session(result_dict: dict) -> dict:
     return payload
 
 
-def list_sessions(limit: int = 100) -> list[dict]:
+SEARCH_SCAN_LIMIT = 5000  # newest sessions scanned by a search
+
+
+def _session_texts(payload: dict) -> list[tuple[str, str]]:
+    """(where, text) pairs a search looks in: the question, every answer and the verdict."""
+    texts = [("Question", payload.get("question") or "")]
+    for stage in payload.get("stages") or []:
+        for resp in (stage.get("responses") or {}).values():
+            if resp.get("content"):
+                texts.append((resp.get("provider_name") or "Answer", resp["content"]))
+    if payload.get("final_decision"):
+        texts.append(("Verdict", payload["final_decision"]))
+    return texts
+
+
+def _snippet(text: str, start: int, length: int, width: int = 70) -> str:
+    a = max(0, start - width)
+    b = min(len(text), start + length + width)
+    # Plain text for a one-line preview: drop Markdown emphasis/heading/quote marks.
+    snip = " ".join(re.sub(r"[*_`#>|]+", "", text[a:b]).split())
+    return ("…" if a > 0 else "") + snip + ("…" if b < len(text) else "")
+
+
+def list_sessions(limit: int = 100, query: Optional[str] = None) -> list[dict]:
+    """Newest sessions first. With `query`, only sessions whose question, answers or
+    verdict contain it (case-insensitive), each with a `match` showing where."""
     migrate_legacy_json_files()
+    query = (query or "").strip()
     with _get_conn() as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT id, created_at, question, algorithm, judge_provider, active_providers, total_duration_sec
+                   {", payload_json" if query else ""}
             FROM sessions
             ORDER BY created_at DESC, id DESC
             LIMIT ?
             """,
-            (limit,),
+            (SEARCH_SCAN_LIMIT if query else limit,),
         ).fetchall()
-    return [
-        {
+
+    results = []
+    needle = query.casefold()
+    for r in rows:
+        item = {
             "id": r["id"],
             "created_at": r["created_at"],
             "question": r["question"],
@@ -264,8 +295,24 @@ def list_sessions(limit: int = 100) -> list[dict]:
             "active_providers": json.loads(r["active_providers"]),
             "total_duration_sec": r["total_duration_sec"],
         }
-        for r in rows
-    ]
+        if query:
+            try:
+                payload = json.loads(r["payload_json"])
+            except Exception:
+                payload = {"question": r["question"]}
+            match = None
+            for where, text in _session_texts(payload):
+                pos = text.casefold().find(needle)
+                if pos >= 0:
+                    match = {"where": where, "snippet": _snippet(text, pos, len(query))}
+                    break
+            if not match:
+                continue
+            item["match"] = match
+        results.append(item)
+        if len(results) >= limit:
+            break
+    return results
 
 
 def get_session(session_id: str) -> Optional[dict]:

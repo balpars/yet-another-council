@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB.svg)](https://www.python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-REST_%2B_SSE-009688.svg)](https://fastapi.tiangolo.com)
 [![MCP Server](https://img.shields.io/badge/MCP-Claude_Code_%7C_Cursor-7c3aed.svg)](#-mcp-server-claude-code--cursor--windsurf)
-[![No API Keys Needed](https://img.shields.io/badge/API_Keys-Not_Required-10b981.svg)](#-why-yac)
+[![PyPI](https://img.shields.io/pypi/v/yet-another-council.svg)](https://pypi.org/project/yet-another-council/)
 
 > **Yet another LLM council. This one runs on the AI CLIs you already have and comes with a real web UI.**
 >
@@ -24,7 +24,7 @@ yac   # opens the web UI at http://127.0.0.1:8765
 
 Classic multi-LLM deliberation frameworks (such as `karpathy/llm-council` or `togethercomputer/MoA`) need per-token API keys. A single 2-round debate across 3 frontier models plus a Judge synthesis triggers **7+ large LLM calls per question**.
 
-Many developers already have AI subscriptions that come with an official command-line tool. **YAC needs no extra API keys: it drives the CLIs you already have installed and logged in.**
+Many developers already have AI subscriptions that come with an official command-line tool. **YAC drives the official CLIs you already have installed and logged in.** API providers are optional.
 
 | Subscription / Runtime | CLI Binary / Endpoint | Models |
 | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ Multi-LLM councils are a crowded idea, and that's a good thing: each of these pr
 - **mooting** lets agents talk to each other through MCP tools and file proposals, and a human signs off every decision (enforced in code). It supports GitHub Copilot and can move the meeting to Telegram.
 - **conclave** gives every model one query syntax, mixes CLI and API seats in one panel, prints the real cost of API calls, and has a response cache and budget caps.
 
-**Where YAC fits:** it's the standalone app. You watch every round stream into a web UI, choose between five deliberation algorithms (debate, Karpathy council, mixture of agents, blind vote, red team), assign roles by drag-and-drop, and keep a history of past councils. A tiny pre-flight prompt to each CLI catches expired logins and used-up credits before a council starts. The same councils are available from the terminal, a REST / OpenAI-compatible API, and MCP.
+**Where YAC fits:** it's the standalone app. You watch every round stream into a web UI, choose between five deliberation algorithms (debate, Karpathy council, mixture of agents, blind vote, red team), assign roles by drag-and-drop, and search the history of past councils, down to what each member said. A tiny pre-flight prompt to each CLI catches expired logins and used-up credits before a council starts. The same councils are available from the terminal, a REST / OpenAI-compatible API, and MCP.
 
 **Not in YAC (yet):** code or diff context, follow-up questions in the same thread, a human sign-off step, cost tracking for API seats, multi-layer MoA, benchmarks, and GitHub Copilot, Grok or Perplexity seats. Contributions welcome.
 
